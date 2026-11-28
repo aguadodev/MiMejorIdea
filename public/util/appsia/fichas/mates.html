@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Fichas Matemáticas</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f9ff;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        header {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #4a6fa5;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 0 0 10px 0;
+        }
+        
+        .description {
+            color: #7f8c8d;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+        
+        .app-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .worksheet {
+            flex: 2;
+            min-width: 500px;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .operations-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .operation-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+        
+        .operation-checkbox:hover {
+            background-color: #e9ecef;
+        }
+        
+        .operation-checkbox input {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 5px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+        
+        #generateBtn {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        #generateBtn:hover {
+            background-color: #2980b9;
+        }
+        
+        #printBtn {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        #printBtn:hover {
+            background-color: #27ae60;
+        }
+        
+        .worksheet-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #ddd;
+        }
+        
+        .worksheet-title {
+            font-size: 24px;
+            color: #2c3e50;
+            margin: 0 0 5px 0;
+        }
+        
+        .worksheet-subtitle {
+            color: #7f8c8d;
+            margin: 0;
+        }
+        
+        .exercises-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+        
+        .exercise {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+            min-height: 70px;
+        }
+        
+        .operation {
+            font-size: 22px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .answer-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 2px dashed #3498db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: transparent;
+            background-color: white;
+            user-select: none;
+        }
+        
+        .answer-circle:hover {
+            background-color: #f0f8ff;
+        }
+        
+        .worksheet-footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px dashed #ddd;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        /* Estilos optimizados para impresión */
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+                margin: 0;
+                font-size: 12px;
+            }
+            
+            .container {
+                max-width: 100%;
+                gap: 0;
+            }
+            
+            .controls, .worksheet-header, .worksheet-footer, .buttons, 
+            .description, header, .worksheet-subtitle {
+                display: none !important;
+            }
+            
+            .worksheet {
+                box-shadow: none;
+                padding: 10px 15px !important;
+                margin: 0 !important;
+                width: 100% !important;
+                min-width: 100% !important;
+                page-break-inside: avoid;
+            }
+            
+            .exercises-grid {
+                display: grid !important;
+                grid-template-columns: repeat(4, 1fr) !important;
+                gap: 12px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            .exercise {
+                min-height: 55px !important;
+                padding: 8px 10px !important;
+                border-radius: 5px !important;
+                background-color: transparent !important;
+                border: 1px solid #e0e0e0 !important;
+                page-break-inside: avoid;
+            }
+            
+            .operation {
+                font-size: 16px !important;
+                font-weight: 600;
+            }
+            
+            .answer-circle {
+                width: 35px !important;
+                height: 35px !important;
+                border: 1px solid #2c3e50 !important;
+                font-size: 14px !important;
+            }
+            
+            .answer-text {
+                color: transparent !important;
+            }
+            
+            /* Para evitar que los ejercicios se corten entre páginas */
+            .exercise {
+                break-inside: avoid;
+            }
+            
+            /* Espaciado entre páginas */
+            @page {
+                margin: 1cm;
+            }
+            
+            /* Para la segunda hoja en adelante */
+            .worksheet ~ .worksheet {
+                page-break-before: always;
+                padding-top: 20px !important;
+            }
+        }
+        
+        /* Para previsualizar la impresión en pantalla */
+        .print-preview {
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 12px !important;
+        }
+        
+        .print-preview .exercise {
+            min-height: 55px !important;
+            padding: 8px 10px !important;
+        }
+        
+        .print-preview .operation {
+            font-size: 16px !important;
+        }
+        
+        .print-preview .answer-circle {
+            width: 35px !important;
+            height: 35px !important;
+        }
+        
+        @media (max-width: 850px) {
+            .app-content {
+                flex-direction: column;
+            }
+            
+            .controls, .worksheet {
+                min-width: 100%;
+            }
+            
+            .exercises-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Control adicional para previsualización de impresión */
+        .print-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        #previewPrint {
+            padding: 8px 15px;
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        #previewPrint:hover {
+            background-color: #e67e22;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Generador de Fichas Matemáticas</h1>
+            <p class="description">Crea fichas personalizadas de operaciones matemáticas para alumnado de primaria. Configura el número máximo y selecciona las operaciones que deseas incluir. <strong>Optimizado para impresión eficiente.</strong></p>
+        </header>
+        
+        <div class="app-content">
+            <div class="controls">
+                <div class="form-group">
+                    <label for="maxNumber">Número máximo (para operandos y resultados):</label>
+                    <input type="number" id="maxNumber" min="5" max="100" value="20">
+                </div>
+                
+                <div class="form-group">
+                    <label>Operaciones a incluir:</label>
+                    <div class="operations-group">
+                        <div class="operation-checkbox">
+                            <input type="checkbox" id="sum" checked>
+                            <label for="sum">Suma (+)</label>
+                        </div>
+                        <div class="operation-checkbox">
+                            <input type="checkbox" id="subtract" checked>
+                            <label for="subtract">Resta (-)</label>
+                        </div>
+                        <div class="operation-checkbox">
+                            <input type="checkbox" id="multiply">
+                            <label for="multiply">Multiplicación (×)</label>
+                        </div>
+                        <div class="operation-checkbox">
+                            <input type="checkbox" id="divide">
+                            <label for="divide">División entera (÷)</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="exercisesCount">Número de ejercicios por hoja (múltiplo de 4):</label>
+                    <input type="number" id="exercisesCount" min="4" max="40" step="4" value="20">
+                    <small>Se generarán múltiples hojas si es necesario</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="pagesCount">Número de hojas a generar:</label>
+                    <input type="number" id="pagesCount" min="1" max="5" value="1">
+                </div>
+                
+                <div class="print-controls">
+                    <button id="previewPrint">Vista previa de impresión</button>
+                    <span id="previewStatus"></span>
+                </div>
+                
+                <div class="buttons">
+                    <button id="generateBtn">Generar Ficha</button>
+                    <button id="printBtn">Imprimir Ficha</button>
+                </div>
+            </div>
+            
+            <div class="worksheet">
+                <div class="worksheet-header">
+                    <h2 class="worksheet-title">Ficha de Operaciones Matemáticas</h2>
+                    <p class="worksheet-subtitle">Número máximo: <span id="maxDisplay">20</span> | Operaciones: <span id="opsDisplay">Suma, Resta</span></p>
+                    <p class="worksheet-subtitle"><em>Optimizado para impresión - 4 columnas por hoja</em></p>
+                </div>
+                
+                <div id="worksheetsContainer">
+                    <!-- Las hojas de ejercicios se generarán aquí -->
+                </div>
+                
+                <div class="worksheet-footer">
+                    <p>Resuelve las operaciones y escribe el resultado en el círculo. Para usar en pantalla, haz clic en los círculos para mostrar/ocultar respuestas.</p>
+                    <p><strong>Modo impresión:</strong> Se mostrarán 4 columnas de ejercicios para optimizar el uso del papel.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos del DOM
+            const maxNumberInput = document.getElementById('maxNumber');
+            const sumCheckbox = document.getElementById('sum');
+            const subtractCheckbox = document.getElementById('subtract');
+            const multiplyCheckbox = document.getElementById('multiply');
+            const divideCheckbox = document.getElementById('divide');
+            const exercisesCountInput = document.getElementById('exercisesCount');
+            const pagesCountInput = document.getElementById('pagesCount');
+            const generateBtn = document.getElementById('generateBtn');
+            const printBtn = document.getElementById('printBtn');
+            const previewBtn = document.getElementById('previewPrint');
+            const worksheetsContainer = document.getElementById('worksheetsContainer');
+            const maxDisplay = document.getElementById('maxDisplay');
+            const opsDisplay = document.getElementById('opsDisplay');
+            const previewStatus = document.getElementById('previewStatus');
+            
+            // Estado de vista previa
+            let printPreviewMode = false;
+            
+            // Generar ejercicios iniciales
+            generateWorksheets();
+            
+            // Event listeners
+            generateBtn.addEventListener('click', generateWorksheets);
+            printBtn.addEventListener('click', function() {
+                window.print();
+            });
+            
+            previewBtn.addEventListener('click', togglePrintPreview);
+            
+            // Asegurar que el número de ejercicios sea múltiplo de 4
+            exercisesCountInput.addEventListener('change', function() {
+                let value = parseInt(this.value);
+                if (value % 4 !== 0) {
+                    value = Math.max(4, Math.floor(value / 4) * 4);
+                    this.value = value;
+                }
+            });
+            
+            // Función para alternar vista previa de impresión
+            function togglePrintPreview() {
+                printPreviewMode = !printPreviewMode;
+                const exercisesContainers = document.querySelectorAll('.exercises-grid');
+                
+                if (printPreviewMode) {
+                    exercisesContainers.forEach(container => {
+                        container.classList.add('print-preview');
+                    });
+                    previewBtn.textContent = 'Salir de vista previa';
+                    previewStatus.textContent = 'Vista previa de impresión activada';
+                    previewStatus.style.color = '#27ae60';
+                } else {
+                    exercisesContainers.forEach(container => {
+                        container.classList.remove('print-preview');
+                    });
+                    previewBtn.textContent = 'Vista previa de impresión';
+                    previewStatus.textContent = '';
+                }
+            }
+            
+            // Función para generar hojas de ejercicios
+            function generateWorksheets() {
+                const maxNumber = parseInt(maxNumberInput.value);
+                const exercisesPerPage = parseInt(exercisesCountInput.value);
+                const pagesCount = parseInt(pagesCountInput.value);
+                
+                // Validar que al menos una operación esté seleccionada
+                const selectedOperations = [];
+                if (sumCheckbox.checked) selectedOperations.push('+');
+                if (subtractCheckbox.checked) selectedOperations.push('-');
+                if (multiplyCheckbox.checked) selectedOperations.push('×');
+                if (divideCheckbox.checked) selectedOperations.push('÷');
+                
+                if (selectedOperations.length === 0) {
+                    alert('Por favor, selecciona al menos una operación.');
+                    return;
+                }
+                
+                // Actualizar la información mostrada
+                maxDisplay.textContent = maxNumber;
+                
+                const operationNames = {
+                    '+': 'Suma',
+                    '-': 'Resta',
+                    '×': 'Multiplicación',
+                    '÷': 'División'
+                };
+                
+                opsDisplay.textContent = selectedOperations.map(op => operationNames[op]).join(', ');
+                
+                // Limpiar contenedor de hojas
+                worksheetsContainer.innerHTML = '';
+                
+                // Generar múltiples hojas si es necesario
+                for (let page = 0; page < pagesCount; page++) {
+                    const worksheetElement = document.createElement('div');
+                    worksheetElement.className = 'worksheet';
+                    
+                    // Solo mostrar encabezado en la primera hoja
+                    if (page === 0) {
+                        worksheetElement.innerHTML = `
+                            <div class="worksheet-header">
+                                <h2 class="worksheet-title">Ficha de Operaciones Matemáticas</h2>
+                                <p class="worksheet-subtitle">Número máximo: ${maxNumber} | Operaciones: ${selectedOperations.map(op => operationNames[op]).join(', ')}</p>
+                                <p class="worksheet-subtitle">Hoja ${page + 1} de ${pagesCount}</p>
+                            </div>
+                        `;
+                    } else {
+                        // Para hojas adicionales, un encabezado más simple
+                        worksheetElement.innerHTML = `
+                            <div class="worksheet-header">
+                                <h2 class="worksheet-title">Ficha de Operaciones Matemáticas (Cont.)</h2>
+                                <p class="worksheet-subtitle">Hoja ${page + 1} de ${pagesCount}</p>
+                            </div>
+                        `;
+                    }
+                    
+                    const exercisesGrid = document.createElement('div');
+                    exercisesGrid.className = 'exercises-grid';
+                    
+                    // Si estamos en modo vista previa, añadir la clase
+                    if (printPreviewMode) {
+                        exercisesGrid.classList.add('print-preview');
+                    }
+                    
+                    // Generar ejercicios para esta hoja
+                    for (let i = 0; i < exercisesPerPage; i++) {
+                        const operation = selectedOperations[Math.floor(Math.random() * selectedOperations.length)];
+                        let a, b, result, problem;
+                        
+                        switch(operation) {
+                            case '+':
+                                // Suma: a + b = result, donde result <= maxNumber
+                                result = Math.floor(Math.random() * maxNumber) + 1;
+                                a = Math.floor(Math.random() * result) + 1;
+                                b = result - a;
+                                problem = `${a} + ${b} =`;
+                                break;
+                                
+                            case '-':
+                                // Resta: a - b = result, donde a <= maxNumber y result >= 0
+                                a = Math.floor(Math.random() * maxNumber) + 1;
+                                b = Math.floor(Math.random() * a) + 1;
+                                result = a - b;
+                                problem = `${a} - ${b} =`;
+                                break;
+                                
+                            case '×':
+                                // Multiplicación: a × b = result, donde result <= maxNumber
+                                // Limitar los factores para que el resultado no sea muy grande
+                                const maxFactor = Math.min(maxNumber, Math.floor(Math.sqrt(maxNumber)) + 3);
+                                a = Math.floor(Math.random() * maxFactor) + 1;
+                                b = Math.floor(Math.random() * Math.floor(maxNumber / a)) + 1;
+                                result = a * b;
+                                problem = `${a} × ${b} =`;
+                                break;
+                                
+                            case '÷':
+                                // División entera: a ÷ b = result, donde a <= maxNumber
+                                b = Math.floor(Math.random() * Math.floor(maxNumber / 2)) + 1;
+                                result = Math.floor(Math.random() * Math.floor(maxNumber / b)) + 1;
+                                a = b * result;
+                                problem = `${a} ÷ ${b} =`;
+                                break;
+                        }
+                        
+                        // Crear elemento de ejercicio
+                        const exerciseElement = document.createElement('div');
+                        exerciseElement.className = 'exercise';
+                        
+                        exerciseElement.innerHTML = `
+                            <div class="operation">${problem}</div>
+                            <div class="answer-circle" data-answer="${result}">
+                                <span class="answer-text">${result}</span>
+                            </div>
+                        `;
+                        
+                        // Añadir evento para mostrar/ocultar respuesta al hacer clic
+                        const circle = exerciseElement.querySelector('.answer-circle');
+                        circle.addEventListener('click', function() {
+                            const answerText = this.querySelector('.answer-text');
+                            if (answerText.style.color === 'transparent' || answerText.style.color === '') {
+                                answerText.style.color = '#2c3e50';
+                            } else {
+                                answerText.style.color = 'transparent';
+                            }
+                        });
+                        
+                        exercisesGrid.appendChild(exerciseElement);
+                    }
+                    
+                    worksheetElement.appendChild(exercisesGrid);
+                    
+                    // Añadir pie de página solo a la última hoja
+                    if (page === pagesCount - 1) {
+                        const footer = document.createElement('div');
+                        footer.className = 'worksheet-footer';
+                        footer.innerHTML = `
+                            <p>Resuelve las operaciones y escribe el resultado en el círculo.</p>
+                            <p>Hoja ${page + 1} de ${pagesCount} | Total ejercicios: ${pagesCount * exercisesPerPage}</p>
+                        `;
+                        worksheetElement.appendChild(footer);
+                    }
+                    
+                    worksheetsContainer.appendChild(worksheetElement);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

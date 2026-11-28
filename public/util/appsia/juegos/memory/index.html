@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Juego de Memory</title>
+<link href="https://fonts.cdnfonts.com/css/opendyslexic" rel="stylesheet">
+
+<style>
+    body{
+        font-family: 'OpenDyslexic', sans-serif;
+        background: #f0f0f0;
+        padding:20px;
+        text-align:center;
+    }
+
+    h1{ font-size: 2.2em; }
+
+    #setup{
+        margin-bottom: 20px;
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        width: 400px;
+        margin: auto;
+    }
+
+    .player-input{
+        margin: 5px 0;
+    }
+
+    #game{
+        display:none;
+    }
+
+    #board{
+        margin:auto;
+        margin-top:20px;
+        display:grid;
+        grid-template-columns: repeat(4, 120px);
+        grid-gap:10px;
+        justify-content:center;
+    }
+
+    .card{
+        width: 120px;
+        height: 140px;
+        background: #cccccc;
+        border-radius: 10px;
+        cursor:pointer;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        font-size: 1.2em;
+        user-select:none;
+        border:2px solid #888;
+        position: relative;
+    }
+
+    .card img{
+        max-width: 100px;
+        max-height: 100px;
+    }
+
+    .hidden{
+        background-image: url("reverso.png"); /* Puedes cambiar el reverso */
+        background-size: cover;
+        color: transparent;
+    }
+
+    #playersTurn{
+        margin-top:20px;
+        font-size:1.4em;
+    }
+
+    #ranking{
+        margin-top:20px;
+        font-size:1.3em;
+        display:none;
+    }
+</style>
+</head>
+<body>
+
+<h1>Juego de Memory</h1>
+
+<!-- CONFIGURACIÓN INICIAL -->
+<div id="setup">
+    <h2>Configurar jugadores</h2>
+    <p>Introduce entre 1 y 4 jugadores:</p>
+
+    <div id="playerFields">
+        <input class="player-input" placeholder="Jugador 1"><br>
+        <input class="player-input" placeholder="Jugador 2"><br>
+        <input class="player-input" placeholder="Jugador 3"><br>
+        <input class="player-input" placeholder="Jugador 4"><br>
+    </div>
+
+    <button onclick="startGame()">Iniciar juego</button>
+</div>
+
+<!-- JUEGO -->
+<div id="game">
+    <div id="playersTurn"></div>
+    <div id="board"></div>
+</div>
+
+<!-- RANKING FINAL -->
+<div id="ranking"></div>
+
+<script>
+/* ------------------------------------------------------------
+   DATOS: Fácilmente modificables para variar el juego
+------------------------------------------------------------- */
+const data = [
+    {text: "Bicicleta",   img: "img/bicicleta.jpg"},
+    {text: "Flauta",    img: "img/flauta.jpg"},
+    {text: "Gato",    img: "img/gato.jpg"},
+    {text: "Mono", img: "img/mono.jpg"},
+    {text: "Oso",img: "img/oso.jpg"},
+    {text: "Pájaro",img: "img/pajaro.jpg"},
+    {text: "Plátanos",   img: "img/platanos.jpg"},
+    {text: "Vaca", img: "img/vaca.jpg"}
+];
+
+// Reverso de carta → modificar si quieres
+const cardBack = "img/reverso.png";
+
+/* ------------------------------------------------------------
+   VARIABLES DEL JUEGO
+------------------------------------------------------------- */
+let players = [];
+let currentPlayer = 0;
+let scores = [];
+let boardData = [];
+let revealedCards = [];
+let lockBoard = false;
+
+/* ------------------------------------------------------------
+   INICIO DEL JUEGO
+------------------------------------------------------------- */
+function startGame(){
+    const inputs = document.querySelectorAll(".player-input");
+    players = [];
+
+    inputs.forEach(i => {
+        if(i.value.trim() !== "") players.push(i.value.trim());
+    });
+
+    if(players.length === 0){
+        alert("Necesitas al menos un jugador.");
+        return;
+    }
+
+    // Mezclar orden de jugadores
+    players = players.sort(() => Math.random() - 0.5);
+
+    // Inicializar puntuaciones
+    scores = new Array(players.length).fill(0);
+
+    document.getElementById("setup").style.display = "none";
+    document.getElementById("game").style.display = "block";
+
+    prepareBoard();
+    updatePlayerTurn();
+}
+
+/* ------------------------------------------------------------
+   PREPARAR TABLERO
+------------------------------------------------------------- */
+function prepareBoard(){
+    const board = document.getElementById("board");
+    board.innerHTML = "";
+
+    // Crear cartas: cada pareja → 1 carta de texto + 1 de imagen
+    boardData = [];
+    data.forEach(item => {
+        boardData.push({type:"text", value:item.text});
+        boardData.push({type:"img", value:item.img});
+    });
+
+    // Mezclar
+    boardData = boardData.sort(() => Math.random() - 0.5);
+
+    // Generar HTML
+    boardData.forEach((cardData, index) => {
+        const div = document.createElement("div");
+        div.classList.add("card", "hidden");
+        div.dataset.index = index;
+        div.addEventListener("click", () => revealCard(div));
+        div.style.backgroundImage = `url(${cardBack})`;
+        board.appendChild(div);
+    });
+}
+
+/* ------------------------------------------------------------
+   MOSTRAR CARTA
+------------------------------------------------------------- */
+function revealCard(card){
+    if(lockBoard || !card.classList.contains("hidden")) return;
+
+    const index = card.dataset.index;
+    const cardData = boardData[index];
+
+    // Mostrar contenido
+    card.classList.remove("hidden");
+    card.style.backgroundImage = "none";
+
+    if(cardData.type === "text"){
+        card.textContent = cardData.value;
+    } else {
+        card.innerHTML = `<img src="${cardData.value}">`;
+    }
+
+    revealedCards.push(card);
+
+    if(revealedCards.length === 2){
+        lockBoard = true;
+        setTimeout(checkMatch, 800);
+    }
+}
+
+/* ------------------------------------------------------------
+   COMPROBAR PAREJA
+------------------------------------------------------------- */
+function findInData(value) {
+    return data.findIndex(item =>
+        item.text === value || item.img === value
+    );
+}
+function checkMatch(){
+    const [c1, c2] = revealedCards;
+    const d1 = boardData[c1.dataset.index];
+    const d2 = boardData[c2.dataset.index];
+    
+    const isMatch = findInData(d1.value) === findInData(d2.value);
+
+    if(isMatch){
+        scores[currentPlayer]++;
+        c1.style.border = "3px solid green";
+        c2.style.border = "3px solid green";
+        // Mantener reveladas
+    } else {
+        // Ocultar de nuevo
+        hideCard(c1);
+        hideCard(c2);
+        nextPlayer();
+    }
+
+    revealedCards = [];
+    lockBoard = false;
+
+    checkEnd();
+}
+
+/* Ocultar carta */
+function hideCard(card){
+    card.classList.add("hidden");
+    card.textContent = "";
+    card.innerHTML = "";
+    card.style.backgroundImage = `url(${cardBack})`;
+}
+
+/* ------------------------------------------------------------
+   CAMBIO DE TURNO
+------------------------------------------------------------- */
+function nextPlayer(){
+    currentPlayer = (currentPlayer + 1) % players.length;
+    updatePlayerTurn();
+}
+
+function updatePlayerTurn(){
+    document.getElementById("playersTurn").textContent =
+        `Turno de: ${players[currentPlayer]}`;
+}
+
+/* ------------------------------------------------------------
+   FINAL DE PARTIDA
+------------------------------------------------------------- */
+function checkEnd(){
+    const cardsLeft = document.querySelectorAll(".card.hidden").length;
+    if(cardsLeft === 0){
+        showRanking();
+    }
+}
+
+function showRanking(){
+    const ranking = document.getElementById("ranking");
+    ranking.style.display = "block";
+
+    let scoreList = players.map((name, i) => ({
+        name,
+        score: scores[i]
+    }));
+
+    // Ordenar
+    scoreList.sort((a,b)=>b.score - a.score);
+
+    let html = "<h2>Ranking final</h2>";
+    scoreList.forEach((p,i)=>{
+        html += `<p>${i+1}. ${p.name}: ${p.score} aciertos</p>`;
+    });
+
+    ranking.innerHTML = html;
+}
+</script>
+
+</body>
+</html>
+

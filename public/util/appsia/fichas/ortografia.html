@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Fichas - Elige G/J, C/QU/K y B/V</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f9ff;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        
+        header {
+            text-align: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #4a6fa5;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin: 0 0 10px 0;
+        }
+        
+        .description {
+            color: #7f8c8d;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+        
+        .app-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 300px;
+            background-color: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .worksheet {
+            flex: 2;
+            min-width: 500px;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        .operations-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .operation-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+        
+        .operation-checkbox:hover {
+            background-color: #e9ecef;
+        }
+        
+        .operation-checkbox input {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 5px;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+        
+        #generateBtn {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        #generateBtn:hover {
+            background-color: #2980b9;
+        }
+        
+        #printBtn {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        #printBtn:hover {
+            background-color: #27ae60;
+        }
+        
+        .worksheet-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed #ddd;
+        }
+        
+        .worksheet-title {
+            font-size: 24px;
+            color: #2c3e50;
+            margin: 0 0 5px 0;
+        }
+        
+        .worksheet-subtitle {
+            color: #7f8c8d;
+            margin: 0;
+        }
+        
+        .exercises-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 25px;
+        }
+        
+        /* Estilos para los ejercicios de elección */
+        .exercise-choice {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 15px;
+            border-radius: 8px;
+            background-color: #f8f9fa;
+            min-height: 100px;
+            gap: 12px;
+        }
+        
+        .exercise-choice .word-image {
+            font-size: 40px;
+            line-height: 1;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        
+        .exercise-choice .word-prompt {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .exercise-choice .word-with-blank {
+            font-size: 24px;
+            font-weight: 700;
+            color: #2c3e50;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+        
+        .exercise-choice .word-with-blank .blank {
+            display: inline-block;
+            min-width: 30px;
+            border-bottom: 3px solid #3498db;
+            color: #3498db;
+            text-align: center;
+        }
+        
+        .exercise-choice .word-hint {
+            font-size: 12px;
+            color: #95a5a6;
+            font-style: italic;
+        }
+        
+        .exercise-choice .options {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .exercise-choice .option {
+            padding: 6px 14px;
+            border: 2px solid #3498db;
+            border-radius: 6px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #3498db;
+            background-color: white;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.15s;
+        }
+        
+        .exercise-choice .option:hover {
+            background-color: #eaf4fb;
+        }
+        
+        .exercise-choice .option.correct {
+            background-color: #2ecc71;
+            border-color: #2ecc71;
+            color: white;
+        }
+        
+        .exercise-choice .option.incorrect {
+            background-color: #e74c3c;
+            border-color: #e74c3c;
+            color: white;
+        }
+        
+        .exercise-choice .option.selected-wrong {
+            animation: shake 0.3s;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+        
+        .exercise-choice .word-solution {
+            display: none;
+            font-size: 14px;
+            color: #27ae60;
+            font-weight: 600;
+        }
+        
+        .exercise-choice .word-solution.visible {
+            display: block;
+        }
+        
+        .worksheet-footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px dashed #ddd;
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        
+        /* Panel de normas */
+        .rules-panel {
+            background-color: #f8f9fa;
+            border-left: 4px solid #3498db;
+            border-radius: 8px;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .rules-panel h3 {
+            margin: 0 0 12px 0;
+            color: #2c3e50;
+            font-size: 17px;
+        }
+        
+        .rules-panel h4 {
+            margin: 12px 0 6px 0;
+            color: #4a6fa5;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .rules-panel ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        
+        .rules-panel li {
+            margin-bottom: 4px;
+        }
+        
+        .rules-panel .example {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+        
+        .rules-toggle {
+            background-color: #4a6fa5;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 15px;
+            width: 100%;
+        }
+        
+        .rules-toggle:hover {
+            background-color: #2c3e50;
+        }
+        
+        .rules-content.hidden {
+            display: none;
+        }
+        
+        /* Opciones de impresión de normas */
+        .rules-print-options {
+            background-color: #fffbea;
+            border: 1px solid #f5d76e;
+            border-radius: 5px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+        
+        .rules-print-options label {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .rules-print-options .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        
+        .rules-print-options .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 400;
+            cursor: pointer;
+        }
+        
+        /* Normas para impresión */
+        .rules-printable {
+            display: none;
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 2px dashed #4a6fa5;
+            page-break-inside: avoid;
+        }
+        
+        .rules-printable .rules-panel {
+            background-color: white;
+            border: 1px solid #ddd;
+            border-left: 4px solid #4a6fa5;
+            font-size: 11px;
+            line-height: 1.4;
+            padding: 12px 15px;
+        }
+        
+        .rules-printable .rules-panel h3 {
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+        
+        .rules-printable .rules-panel h4 {
+            font-size: 11px;
+            margin: 8px 0 4px 0;
+        }
+        
+        .rules-printable .rules-panel ul {
+            padding-left: 15px;
+        }
+        
+        .rules-printable .rules-panel li {
+            margin-bottom: 2px;
+        }
+        
+        /* Vista previa de impresión */
+        .print-preview {
+            grid-template-columns: repeat(3, 1fr) !important;
+            gap: 12px !important;
+        }
+        
+        .print-preview .exercise-choice {
+            min-height: 90px !important;
+            padding: 10px !important;
+            gap: 8px !important;
+        }
+        
+        .print-preview .exercise-choice .word-image {
+            font-size: 28px !important;
+        }
+        
+        .print-preview .exercise-choice .word-with-blank {
+            font-size: 18px !important;
+        }
+        
+        .print-preview .exercise-choice .option {
+            font-size: 14px !important;
+            padding: 4px 10px !important;
+        }
+        
+        .print-preview .exercise-choice .word-hint {
+            font-size: 10px !important;
+        }
+        
+        /* Estilos optimizados para impresión */
+        @media print {
+            body {
+                background-color: white;
+                padding: 0;
+                margin: 0;
+                font-size: 12px;
+            }
+            
+            .container {
+                max-width: 100%;
+                gap: 0;
+            }
+            
+            .controls, .worksheet-header, .worksheet-footer, .buttons, 
+            .description, header, .worksheet-subtitle, .print-controls,
+            .rules-toggle, .rules-content, .rules-print-options {
+                display: none !important;
+            }
+            
+            .worksheet {
+                box-shadow: none;
+                padding: 10px 15px !important;
+                margin: 0 !important;
+                width: 100% !important;
+                min-width: 100% !important;
+                page-break-inside: avoid;
+            }
+            
+            .exercises-grid {
+                display: grid !important;
+                grid-template-columns: repeat(3, 1fr) !important;
+                gap: 12px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            .exercise-choice {
+                min-height: 85px !important;
+                padding: 8px 10px !important;
+                border-radius: 5px !important;
+                background-color: transparent !important;
+                border: 1px solid #e0e0e0 !important;
+                page-break-inside: avoid;
+                gap: 8px !important;
+            }
+            
+            .exercise-choice .word-image {
+                font-size: 26px !important;
+            }
+            
+            .exercise-choice .word-with-blank {
+                font-size: 17px !important;
+            }
+            
+            .exercise-choice .word-hint {
+                font-size: 9px !important;
+            }
+            
+            .exercise-choice .option {
+                font-size: 13px !important;
+                padding: 3px 9px !important;
+                border: 1.5px solid #2c3e50 !important;
+                color: #2c3e50 !important;
+                background: white !important;
+            }
+            
+            .exercise-choice .word-solution {
+                display: none !important;
+            }
+            
+            .exercise-choice {
+                break-inside: avoid;
+            }
+            
+            @page {
+                margin: 1cm;
+            }
+            
+            .worksheet ~ .worksheet {
+                page-break-before: always;
+                padding-top: 20px !important;
+            }
+            
+            /* Normas imprimibles */
+            .rules-printable {
+                display: block !important;
+            }
+            
+            .rules-printable.rules-on-new-page {
+                page-break-before: always;
+                margin-top: 0;
+                padding-top: 0;
+                border-top: none;
+            }
+            
+            .rules-printable.rules-after-sheet {
+                page-break-before: auto;
+            }
+        }
+        
+        @media (max-width: 850px) {
+            .app-content {
+                flex-direction: column;
+            }
+            
+            .controls, .worksheet {
+                min-width: 100%;
+            }
+            
+            .exercises-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .print-preview {
+                grid-template-columns: 1fr !important;
+            }
+        }
+        
+        .print-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        #previewPrint {
+            padding: 8px 15px;
+            background-color: #f39c12;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        #previewPrint:hover {
+            background-color: #e67e22;
+        }
+        
+        .stats {
+            margin-top: 12px;
+            font-size: 13px;
+            color: #7f8c8d;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Generador de Fichas - Elige la Letra Correcta</h1>
+            <p class="description">Crea fichas donde el alumno debe <strong>elegir la letra correcta</strong> (G/J, C/QU/K, B/V, etc.). Sin repeticiones dentro de la misma ficha. Incluye <strong>normas básicas imprimibles</strong> (al final de la hoja o en hoja aparte).</p>
+        </header>
+        
+        <div class="app-content">
+            <div class="controls">
+                <button class="rules-toggle" id="rulesToggle">📖 Mostrar/Ocultar normas básicas</button>
+                
+                <div class="rules-content" id="rulesContent">
+                    <div class="rules-panel" id="rulesPanelSource">
+                        <h3>📝 Normas básicas del castellano</h3>
+                        
+                        <h4>Se escribe con G</h4>
+                        <ul>
+                            <li>Antes de <strong>a, o, u</strong>: <span class="example">gato, goma, gusto</span></li>
+                            <li>Antes de <strong>e, i</strong> (sonido suave): <span class="example">gente, girar</span></li>
+                            <li>Palabras que empiezan por <strong>geo-</strong>: <span class="example">geografía</span></li>
+                            <li>Verbos terminados en <strong>-ger, -gir</strong>: <span class="example">coger, dirigir</span></li>
+                            <li>Palabras terminadas en <strong>-gen, -gente</strong>: <span class="example">origen, urgente</span></li>
+                        </ul>
+                        
+                        <h4>Se escribe con J</h4>
+                        <ul>
+                            <li>Antes de <strong>a, o, u</strong>: <span class="example">jamón, jota, jugar</span></li>
+                            <li>Antes de <strong>e, i</strong>: <span class="example">jefe, jirafa</span></li>
+                            <li>Palabras terminadas en <strong>-aje, -eje</strong>: <span class="example">viaje, hereje</span></li>
+                            <li>Verbos terminados en <strong>-jar, -jear</strong>: <span class="example">trabajar, hojear</span></li>
+                            <li>Palabras con <strong>j</strong> tras consonante: <span class="example">extranjero</span></li>
+                        </ul>
+                        
+                        <h4>Se escribe con GU</h4>
+                        <ul>
+                            <li>Antes de <strong>e, i</strong>, la u no se pronuncia: <span class="example">guitarra, guerra</span></li>
+                            <li>Si la u suena, lleva diéresis (gü): <span class="example">pingüino, vergüenza</span></li>
+                        </ul>
+                        
+                        <h4>Se escribe con C</h4>
+                        <ul>
+                            <li>Antes de <strong>a, o, u</strong> (sonido fuerte): <span class="example">casa, coche, cuna</span></li>
+                            <li>Antes de <strong>e, i</strong> (sonido suave): <span class="example">cebolla, cine</span></li>
+                            <li>Plural de palabras en <strong>-z</strong>: <span class="example">luz → luces</span></li>
+                            <li>Diminutivos en <strong>-cito, -cillo</strong>: <span class="example">pececito</span></li>
+                        </ul>
+                        
+                        <h4>Se escribe con QU</h4>
+                        <ul>
+                            <li>Antes de <strong>e, i</strong>, la u no se pronuncia: <span class="example">queso, quinto</span></li>
+                            <li>Nunca se escribe <strong>cu</strong> + e/i para el mismo sonido</li>
+                            <li>Palabras con <strong>qu</strong>: <span class="example">paquete, máquina</span></li>
+                        </ul>
+                        
+                        <h4>Se escribe con K</h4>
+                        <ul>
+                            <li>Palabras de origen extranjero: <span class="example">koala, kiwi, karate</span></li>
+                            <li>Se usa poco en castellano: casi siempre <strong>c</strong> o <strong>qu</strong></li>
+                        </ul>
+                        
+                        <h4>Se escribe con B</h4>
+                        <ul>
+                            <li>Antes de consonante: <span class="example">blanco, brazo, bueno</span></li>
+                            <li>Verbos terminados en <strong>-bir</strong> (excepto hervir, servir, vivir): <span class="example">escribir, recibir</span></li>
+                            <li>Verbos terminados en <strong>-buir</strong>: <span class="example">contribuir, distribuir</span></li>
+                            <li>Palabras que empiezan por <strong>bu-, bur-, bus-</strong>: <span class="example">bueno, burro, buscar</span></li>
+                            <li>Prefijos <strong>bi-, bis-, biz-</strong>: <span class="example">bicolor, bisabuelo, bizcocho</span></li>
+                            <li>Palabras terminadas en <strong>-bilidad</strong>: <span class="example">amabilidad, habilidad</span></li>
+                        </ul>
+                        
+                        <h4>Se escribe con V</h4>
+                        <ul>
+                            <li>Después de <strong>n</strong>: <span class="example">enviar, invierno</span></li>
+                            <li>Después de <strong>b, d</strong>: <span class="example">obvio, adverbio</span></li>
+                            <li>Verbos terminados en <strong>-servar</strong>: <span class="example">conservar, observar</span></li>
+                            <li>Verbos terminados en <strong>-olver</strong>: <span class="example">volver, resolver</span></li>
+                            <li>Palabras que empiezan por <strong>eva-, eve-, evo-</strong>: <span class="example">evacuar, evento, evolución</span></li>
+                            <li>Adjetivos en <strong>-ave, -avo, -iva</strong>: <span class="example">suave, octavo, activa</span></li>
+                        </ul>
+                        
+                        <h4>💡 Truco: G suave vs J</h4>
+                        <ul>
+                            <li><strong>G</strong> suave (ge, gi) va en palabras como <span class="example">gente, gigante</span></li>
+                            <li><strong>J</strong> se usa en <span class="example">jefe, jirafa</span> y en <strong>-aje</strong></li>
+                            <li>Si dudas, piensa en la familia de palabras: <span class="example">viajero → viaje (con j)</span></li>
+                        </ul>
+                        
+                        <h4>💡 Truco: B vs V</h4>
+                        <ul>
+                            <li><strong>B</strong>: verbos en -bir, -buir; palabras en bu-, bur-, bus-; terminaciones -bilidad</li>
+                            <li><strong>V</strong>: después de n, b, d; verbos en -servar, -olver; terminaciones -avo, -ave, -iva</li>
+                            <li>Si dudas, piensa en la familia: <span class="example">vida → vital (con v)</span></li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="rules-print-options">
+                    <label>Al imprimir, incluir normas:</label>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="printRules" value="none" checked>
+                            No imprimir normas
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="printRules" value="after">
+                            Al final de la hoja (si cabe)
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="printRules" value="newpage">
+                            En hoja nueva al final
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>Pares de letras a practicar:</label>
+                    <div class="operations-group">
+                        <div class="operation-checkbox">
+                            <input type="checkbox" id="pairGJ" checked>
+                            <label for="pairGJ">G / J</label>
+                        </div>
+                        <div class="operation-checkbox">
+                            <input type="checkbox" id="pairGU" checked>
+                            <label for="pairGU">GU / G</label>
+                        </div>
+                        <div class="operation-checkbox">
+                            <input type="checkbox" id="pairCK" checked>
+                            <label for="pairCK">C / QU / K</label>
+                        </div>
+                        <div class="operation-checkbox">
+                            <input type="checkbox" id="pairCQU">
+                            <label for="pairCQU">C / QU</label>
+                        </div>
+                        <div class="operation-checkbox" style="background-color: #e8f4fd; border: 1px solid #3498db;">
+                            <input type="checkbox" id="pairBV" checked>
+                            <label for="pairBV"><strong>B / V</strong> (¡nuevo!)</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="exercisesCount">Número de palabras por hoja (múltiplo de 3):</label>
+                    <input type="number" id="exercisesCount" min="3" max="30" step="3" value="12">
+                    <small>Se generarán múltiples hojas si es necesario</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="pagesCount">Número de hojas a generar:</label>
+                    <input type="number" id="pagesCount" min="1" max="5" value="1">
+                </div>
+                
+                <div class="print-controls">
+                    <button id="previewPrint">Vista previa de impresión</button>
+                    <span id="previewStatus"></span>
+                </div>
+                
+                <div class="buttons">
+                    <button id="generateBtn">Generar Ficha</button>
+                    <button id="printBtn">Imprimir Ficha</button>
+                </div>
+                
+                <div class="stats" id="statsDisplay"></div>
+            </div>
+            
+            <div class="worksheet">
+                <div class="worksheet-header">
+                    <h2 class="worksheet-title">Ficha de Ortografía - Elige la letra correcta</h2>
+                    <p class="worksheet-subtitle">Pares: <span id="opsDisplay">G/J, GU/G, C/QU/K, B/V</span></p>
+                    <p class="worksheet-subtitle"><em>Elige la letra correcta en cada palabra. ¡La solución está oculta!</em></p>
+                </div>
+                
+                <div id="worksheetsContainer">
+                    <!-- Las hojas de ejercicios se generarán aquí -->
+                </div>
+                
+                <div class="worksheet-footer">
+                    <p>Lee la pista, elige la letra correcta y comprueba si has acertado. En pantalla, haz clic en las opciones.</p>
+                    <p><strong>Modo impresión:</strong> Se mostrarán 3 columnas de ejercicios para optimizar el uso del papel.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos del DOM
+            const pairGJCheckbox = document.getElementById('pairGJ');
+            const pairGUCheckbox = document.getElementById('pairGU');
+            const pairCKCheckbox = document.getElementById('pairCK');
+            const pairCQUCheckbox = document.getElementById('pairCQU');
+            const pairBVCheckbox = document.getElementById('pairBV');
+            const exercisesCountInput = document.getElementById('exercisesCount');
+            const pagesCountInput = document.getElementById('pagesCount');
+            const generateBtn = document.getElementById('generateBtn');
+            const printBtn = document.getElementById('printBtn');
+            const previewBtn = document.getElementById('previewPrint');
+            const worksheetsContainer = document.getElementById('worksheetsContainer');
+            const opsDisplay = document.getElementById('opsDisplay');
+            const previewStatus = document.getElementById('previewStatus');
+            const rulesToggle = document.getElementById('rulesToggle');
+            const rulesContent = document.getElementById('rulesContent');
+            const statsDisplay = document.getElementById('statsDisplay');
+            const rulesPanelSource = document.getElementById('rulesPanelSource');
+            
+            let printPreviewMode = false;
+            
+            // Mostrar/ocultar normas en pantalla
+            rulesToggle.addEventListener('click', function() {
+                rulesContent.classList.toggle('hidden');
+                rulesToggle.textContent = rulesContent.classList.contains('hidden') 
+                    ? '📖 Mostrar/Ocultar normas básicas' 
+                    : '📖 Ocultar normas básicas';
+            });
+            
+            // ============================================================
+            // CATÁLOGO AMPLIADO DE PALABRAS
+            // ============================================================
+            
+            // Palabras con G y J (par G/J)
+            const wordsGJ = [
+                // CON G
+                { word: 'gato', emoji: '🐱', answer: 'G', options: ['G', 'J'], hint: 'Animal doméstico que maúlla' },
+                { word: 'girasol', emoji: '🌻', answer: 'G', options: ['G', 'J'], hint: 'Flor amarilla que gira hacia el sol' },
+                { word: 'galleta', emoji: '🍪', answer: 'G', options: ['G', 'J'], hint: 'Dulce crujiente' },
+                { word: 'goma', emoji: '🧴', answer: 'G', options: ['G', 'J'], hint: 'Sirve para borrar' },
+                { word: 'gusano', emoji: '🐛', answer: 'G', options: ['G', 'J'], hint: 'Animalito que repta' },
+                { word: 'gente', emoji: '👨‍👩‍👧‍👦', answer: 'G', options: ['G', 'J'], hint: 'Conjunto de personas' },
+                { word: 'gigante', emoji: '🧍‍♂️', answer: 'G', options: ['G', 'J'], hint: 'Persona muy alta' },
+                { word: 'gimnasio', emoji: '🏋️', answer: 'G', options: ['G', 'J'], hint: 'Lugar para hacer deporte' },
+                { word: 'gorra', emoji: '🧢', answer: 'G', options: ['G', 'J'], hint: 'Prenda para la cabeza' },
+                { word: 'gafas', emoji: '👓', answer: 'G', options: ['G', 'J'], hint: 'Sirven para ver mejor' },
+                { word: 'gallo', emoji: '🐓', answer: 'G', options: ['G', 'J'], hint: 'Ave que canta al amanecer' },
+                { word: 'guitarra', emoji: '🎸', answer: 'G', options: ['G', 'J'], hint: 'Instrumento de cuerda' },
+                { word: 'gelatina', emoji: '🍮', answer: 'G', options: ['G', 'J'], hint: 'Postre blandito' },
+                { word: 'gemelos', emoji: '👯', answer: 'G', options: ['G', 'J'], hint: 'Dos hermanos nacidos a la vez' },
+                { word: 'girar', emoji: '🔄', answer: 'G', options: ['G', 'J'], hint: 'Dar vueltas' },
+                { word: 'gol', emoji: '⚽', answer: 'G', options: ['G', 'J'], hint: 'Punto en el fútbol' },
+                { word: 'gorila', emoji: '🦍', answer: 'G', options: ['G', 'J'], hint: 'Mono grande y fuerte' },
+                { word: 'gaviota', emoji: '🐦', answer: 'G', options: ['G', 'J'], hint: 'Ave blanca de la costa' },
+                { word: 'gimotear', emoji: '😢', answer: 'G', options: ['G', 'J'], hint: 'Llorar bajito' },
+                { word: 'germen', emoji: '🦠', answer: 'G', options: ['G', 'J'], hint: 'Microbio' },
+                // CON J
+                { word: 'jirafa', emoji: '🦒', answer: 'J', options: ['G', 'J'], hint: 'Animal de cuello largo' },
+                { word: 'jamón', emoji: '🍖', answer: 'J', options: ['G', 'J'], hint: 'Producto del cerdo' },
+                { word: 'juguete', emoji: '🧸', answer: 'J', options: ['G', 'J'], hint: 'Objeto para jugar' },
+                { word: 'jardín', emoji: '🌳', answer: 'J', options: ['G', 'J'], hint: 'Zona con plantas' },
+                { word: 'jinete', emoji: '🏇', answer: 'J', options: ['G', 'J'], hint: 'Persona que monta a caballo' },
+                { word: 'jefe', emoji: '👔', answer: 'J', options: ['G', 'J'], hint: 'Persona que manda' },
+                { word: 'jueves', emoji: '📅', answer: 'J', options: ['G', 'J'], hint: 'Día de la semana' },
+                { word: 'jersey', emoji: '🧶', answer: 'J', options: ['G', 'J'], hint: 'Prenda de lana' },
+                { word: 'jugar', emoji: '⚽', answer: 'J', options: ['G', 'J'], hint: 'Divertirse con un juego' },
+                { word: 'jaula', emoji: '🦜', answer: 'J', options: ['G', 'J'], hint: 'Casa de pájaros' },
+                { word: 'jabón', emoji: '🧼', answer: 'J', options: ['G', 'J'], hint: 'Sirve para lavarse' },
+                { word: 'jira', emoji: '🎉', answer: 'J', options: ['G', 'J'], hint: 'Excursión festiva' },
+                { word: 'jota', emoji: '💃', answer: 'J', options: ['G', 'J'], hint: 'Baile tradicional' },
+                { word: 'judía', emoji: '🫘', answer: 'J', options: ['G', 'J'], hint: 'Legumbre' },
+                { word: 'julio', emoji: '☀️', answer: 'J', options: ['G', 'J'], hint: 'Mes de verano' },
+                { word: 'juventud', emoji: '🧑', answer: 'J', options: ['G', 'J'], hint: 'Etapa de la vida' },
+                { word: 'jinjol', emoji: '🌿', answer: 'J', options: ['G', 'J'], hint: 'Árbol frutal' },
+                { word: 'juego', emoji: '🎮', answer: 'J', options: ['G', 'J'], hint: 'Actividad divertida' },
+                { word: 'jirafa', emoji: '🦒', answer: 'J', options: ['G', 'J'], hint: 'Animal alto' },
+                { word: 'juez', emoji: '⚖️', answer: 'J', options: ['G', 'J'], hint: 'Persona que juzga' }
+            ];
+            
+            // Palabras con GU y G (par GU/G)
+            const wordsGUG = [
+                // CON GU
+                { word: 'guitarra', emoji: '🎸', answer: 'GU', options: ['GU', 'G'], hint: 'Instrumento musical de cuerda' },
+                { word: 'guerra', emoji: '⚔️', answer: 'GU', options: ['GU', 'G'], hint: 'Conflicto armado' },
+                { word: 'guante', emoji: '🧤', answer: 'GU', options: ['GU', 'G'], hint: 'Prenda para las manos' },
+                { word: 'guisante', emoji: '🫛', answer: 'GU', options: ['GU', 'G'], hint: 'Legumbre verde pequeña' },
+                { word: 'águila', emoji: '🦅', answer: 'GU', options: ['GU', 'G'], hint: 'Ave rapaz' },
+                { word: 'guía', emoji: '🗺️', answer: 'GU', options: ['GU', 'G'], hint: 'Persona que orienta' },
+                { word: 'guerrero', emoji: '🛡️', answer: 'GU', options: ['GU', 'G'], hint: 'Persona que lucha' },
+                { word: 'guijarro', emoji: '🪨', answer: 'GU', options: ['GU', 'G'], hint: 'Piedra pequeña' },
+                { word: 'guarnición', emoji: '🥗', answer: 'GU', options: ['GU', 'G'], hint: 'Acompañamiento de un plato' },
+                { word: 'guadaña', emoji: '🌾', answer: 'GU', options: ['GU', 'G'], hint: 'Herramienta para segar' },
+                { word: 'guerra', emoji: '💥', answer: 'GU', options: ['GU', 'G'], hint: 'Lucha entre países' },
+                { word: 'guinda', emoji: '🍒', answer: 'GU', options: ['GU', 'G'], hint: 'Fruta del guindo' },
+                { word: 'guion', emoji: '📜', answer: 'GU', options: ['GU', 'G'], hint: 'Texto de una obra' },
+                { word: 'guisado', emoji: '🍲', answer: 'GU', options: ['GU', 'G'], hint: 'Plato cocinado' },
+                { word: 'guitarrista', emoji: '🎶', answer: 'GU', options: ['GU', 'G'], hint: 'Persona que toca la guitarra' },
+                // CON G
+                { word: 'gato', emoji: '🐱', answer: 'G', options: ['GU', 'G'], hint: 'Animal doméstico que maúlla' },
+                { word: 'goma', emoji: '🧴', answer: 'G', options: ['GU', 'G'], hint: 'Sirve para borrar' },
+                { word: 'galleta', emoji: '🍪', answer: 'G', options: ['GU', 'G'], hint: 'Dulce crujiente' },
+                { word: 'girasol', emoji: '🌻', answer: 'G', options: ['GU', 'G'], hint: 'Flor amarilla que gira' },
+                { word: 'gente', emoji: '👨‍👩‍👧‍👦', answer: 'G', options: ['GU', 'G'], hint: 'Conjunto de personas' },
+                { word: 'gorra', emoji: '🧢', answer: 'G', options: ['GU', 'G'], hint: 'Prenda para la cabeza' },
+                { word: 'gafas', emoji: '👓', answer: 'G', options: ['GU', 'G'], hint: 'Sirven para ver mejor' },
+                { word: 'gallo', emoji: '🐓', answer: 'G', options: ['GU', 'G'], hint: 'Ave que canta al amanecer' },
+                { word: 'gemelos', emoji: '👯', answer: 'G', options: ['GU', 'G'], hint: 'Dos hermanos a la vez' },
+                { word: 'gol', emoji: '⚽', answer: 'G', options: ['GU', 'G'], hint: 'Punto en el fútbol' },
+                { word: 'gorila', emoji: '🦍', answer: 'G', options: ['GU', 'G'], hint: 'Mono grande' },
+                { word: 'gaviota', emoji: '🐦', answer: 'G', options: ['GU', 'G'], hint: 'Ave de la costa' },
+                { word: 'gimnasio', emoji: '🏋️', answer: 'G', options: ['GU', 'G'], hint: 'Lugar para hacer deporte' },
+                { word: 'gelatina', emoji: '🍮', answer: 'G', options: ['GU', 'G'], hint: 'Postre blandito' },
+                { word: 'gigante', emoji: '🧍‍♂️', answer: 'G', options: ['GU', 'G'], hint: 'Persona muy alta' }
+            ];
+            
+            // Palabras con C, QU, K (par C/QU/K)
+            const wordsCQUK = [
+                // CON C
+                { word: 'casa', emoji: '🏠', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Lugar donde vives' },
+                { word: 'coche', emoji: '🚗', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Vehículo de cuatro ruedas' },
+                { word: 'cuchara', emoji: '🥄', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Utensilio para comer' },
+                { word: 'cebolla', emoji: '🧅', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Verdura que hace llorar' },
+                { word: 'cereza', emoji: '🍒', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Fruta roja pequeña' },
+                { word: 'cinturón', emoji: '👖', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Prenda para sujetar el pantalón' },
+                { word: 'conejo', emoji: '🐰', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Animal de orejas largas' },
+                { word: 'camello', emoji: '🐫', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Animal del desierto' },
+                { word: 'cocina', emoji: '🍳', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Lugar para cocinar' },
+                { word: 'circo', emoji: '🎪', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Espectáculo con payasos' },
+                { word: 'cama', emoji: '🛏️', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Mueble para dormir' },
+                { word: 'cubo', emoji: '🪣', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Recipiente para agua' },
+                { word: 'cima', emoji: '⛰️', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Parte alta de una montaña' },
+                { word: 'codo', emoji: '💪', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Articulación del brazo' },
+                { word: 'cuna', emoji: '👶', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Cama de bebé' },
+                { word: 'cebra', emoji: '🦓', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Animal rayado' },
+                { word: 'cigüeña', emoji: '🦢', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Ave de patas largas' },
+                { word: 'cima', emoji: '🏔️', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Cumbre' },
+                { word: 'copa', emoji: '🥂', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Vaso con pie' },
+                { word: 'cubo', emoji: '🧊', answer: 'C', options: ['C', 'QU', 'K'], hint: 'Figura de seis caras' },
+                // CON QU
+                { word: 'queso', emoji: '🧀', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Producto lácteo' },
+                { word: 'quinto', emoji: '5️⃣', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Número ordinal' },
+                { word: 'paquete', emoji: '📦', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Caja envuelta' },
+                { word: 'máquina', emoji: '⚙️', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Aparato que hace trabajo' },
+                { word: 'quemar', emoji: '🔥', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Producir fuego' },
+                { word: 'quince', emoji: '🔢', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Número después del 14' },
+                { word: 'quiosco', emoji: '🏪', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Tienda pequeña' },
+                { word: 'quieto', emoji: '🤫', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Sin moverse' },
+                { word: 'esquí', emoji: '⛷️', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Deporte de nieve' },
+                { word: 'química', emoji: '🧪', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Ciencia de la materia' },
+                { word: 'quebrar', emoji: '💔', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Romper algo' },
+                { word: 'quesadilla', emoji: '🫓', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Comida con queso' },
+                { word: 'quiosco', emoji: '📰', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Puesto de periódicos' },
+                { word: 'quinto', emoji: '🏅', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Que ocupa el lugar 5' },
+                { word: 'maqueta', emoji: '🏗️', answer: 'QU', options: ['C', 'QU', 'K'], hint: 'Modelo a escala' },
+                // CON K
+                { word: 'koala', emoji: '🐨', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Animal australiano' },
+                { word: 'kilo', emoji: '⚖️', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Unidad de peso' },
+                { word: 'karate', emoji: '🥋', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Arte marcial' },
+                { word: 'kiwi', emoji: '🥝', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Fruta verde por dentro' },
+                { word: 'kiosco', emoji: '🏪', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Tienda pequeña' },
+                { word: 'kayak', emoji: '🛶', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Embarcación pequeña' },
+                { word: 'kimono', emoji: '👘', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Traje japonés' },
+                { word: 'kétchup', emoji: '🍅', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Salsa de tomate' },
+                { word: 'karaoke', emoji: '🎤', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Cantar con música grabada' },
+                { word: 'kilómetro', emoji: '📏', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Mil metros' },
+                { word: 'kilo', emoji: '🏋️', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Peso de 1000 gramos' },
+                { word: 'kárate', emoji: '🥋', answer: 'K', options: ['C', 'QU', 'K'], hint: 'Lucha japonesa' }
+            ];
+            
+            // Palabras con C y QU (par C/QU)
+            const wordsCQU = [
+                // CON C
+                { word: 'casa', emoji: '🏠', answer: 'C', options: ['C', 'QU'], hint: 'Lugar donde vives' },
+                { word: 'coche', emoji: '🚗', answer: 'C', options: ['C', 'QU'], hint: 'Vehículo de cuatro ruedas' },
+                { word: 'cuchara', emoji: '🥄', answer: 'C', options: ['C', 'QU'], hint: 'Utensilio para comer' },
+                { word: 'cebolla', emoji: '🧅', answer: 'C', options: ['C', 'QU'], hint: 'Verdura que hace llorar' },
+                { word: 'cereza', emoji: '🍒', answer: 'C', options: ['C', 'QU'], hint: 'Fruta roja pequeña' },
+                { word: 'cinturón', emoji: '👖', answer: 'C', options: ['C', 'QU'], hint: 'Prenda para el pantalón' },
+                { word: 'conejo', emoji: '🐰', answer: 'C', options: ['C', 'QU'], hint: 'Animal de orejas largas' },
+                { word: 'camello', emoji: '🐫', answer: 'C', options: ['C', 'QU'], hint: 'Animal del desierto' },
+                { word: 'cocina', emoji: '🍳', answer: 'C', options: ['C', 'QU'], hint: 'Lugar para cocinar' },
+                { word: 'circo', emoji: '🎪', answer: 'C', options: ['C', 'QU'], hint: 'Espectáculo con payasos' },
+                { word: 'cama', emoji: '🛏️', answer: 'C', options: ['C', 'QU'], hint: 'Mueble para dormir' },
+                { word: 'cubo', emoji: '🪣', answer: 'C', options: ['C', 'QU'], hint: 'Recipiente para agua' },
+                { word: 'cima', emoji: '⛰️', answer: 'C', options: ['C', 'QU'], hint: 'Parte alta de montaña' },
+                { word: 'codo', emoji: '💪', answer: 'C', options: ['C', 'QU'], hint: 'Articulación del brazo' },
+                { word: 'cuna', emoji: '👶', answer: 'C', options: ['C', 'QU'], hint: 'Cama de bebé' },
+                { word: 'cebra', emoji: '🦓', answer: 'C', options: ['C', 'QU'], hint: 'Animal rayado' },
+                { word: 'cigüeña', emoji: '🦢', answer: 'C', options: ['C', 'QU'], hint: 'Ave de patas largas' },
+                { word: 'copa', emoji: '🥂', answer: 'C', options: ['C', 'QU'], hint: 'Vaso con pie' },
+                // CON QU
+                { word: 'queso', emoji: '🧀', answer: 'QU', options: ['C', 'QU'], hint: 'Producto lácteo' },
+                { word: 'quinto', emoji: '5️⃣', answer: 'QU', options: ['C', 'QU'], hint: 'Número ordinal' },
+                { word: 'paquete', emoji: '📦', answer: 'QU', options: ['C', 'QU'], hint: 'Caja envuelta' },
+                { word: 'máquina', emoji: '⚙️', answer: 'QU', options: ['C', 'QU'], hint: 'Aparato que hace trabajo' },
+                { word: 'quemar', emoji: '🔥', answer: 'QU', options: ['C', 'QU'], hint: 'Producir fuego' },
+                { word: 'quince', emoji: '🔢', answer: 'QU', options: ['C', 'QU'], hint: 'Número después del 14' },
+                { word: 'quiosco', emoji: '🏪', answer: 'QU', options: ['C', 'QU'], hint: 'Tienda pequeña' },
+                { word: 'quieto', emoji: '🤫', answer: 'QU', options: ['C', 'QU'], hint: 'Sin moverse' },
+                { word: 'esquí', emoji: '⛷️', answer: 'QU', options: ['C', 'QU'], hint: 'Deporte de nieve' },
+                { word: 'química', emoji: '🧪', answer: 'QU', options: ['C', 'QU'], hint: 'Ciencia de la materia' },
+                { word: 'quebrar', emoji: '💔', answer: 'QU', options: ['C', 'QU'], hint: 'Romper algo' },
+                { word: 'quesadilla', emoji: '🫓', answer: 'QU', options: ['C', 'QU'], hint: 'Comida con queso' },
+                { word: 'maqueta', emoji: '🏗️', answer: 'QU', options: ['C', 'QU'], hint: 'Modelo a escala' }
+            ];
+
+            // ============================================================
+            // PALABRAS CON B y V (CATÁLOGO AMPLIADO)
+            // ============================================================
+            const wordsBV = [
+                // ---- CON B ----
+                { word: 'ballena', emoji: '🐋', answer: 'B', options: ['B', 'V'], hint: 'Animal marino enorme' },
+                { word: 'boca', emoji: '👄', answer: 'B', options: ['B', 'V'], hint: 'Parte del cuerpo para comer' },
+                { word: 'barco', emoji: '⛵', answer: 'B', options: ['B', 'V'], hint: 'Vehículo que flota' },
+                { word: 'bebé', emoji: '👶', answer: 'B', options: ['B', 'V'], hint: 'Niño muy pequeño' },
+                { word: 'bota', emoji: '👢', answer: 'B', options: ['B', 'V'], hint: 'Calzado alto' },
+                { word: 'bolsa', emoji: '👜', answer: 'B', options: ['B', 'V'], hint: 'Sirve para llevar cosas' },
+                { word: 'bomba', emoji: '💣', answer: 'B', options: ['B', 'V'], hint: 'Artefacto explosivo' },
+                { word: 'bandera', emoji: '🏳️', answer: 'B', options: ['B', 'V'], hint: 'Símbolo de un país' },
+                { word: 'búho', emoji: '🦉', answer: 'B', options: ['B', 'V'], hint: 'Ave nocturna' },
+                { word: 'burro', emoji: '🫏', answer: 'B', options: ['B', 'V'], hint: 'Animal de carga' },
+                { word: 'bicicleta', emoji: '🚲', answer: 'B', options: ['B', 'V'], hint: 'Vehículo de dos ruedas' },
+                { word: 'balón', emoji: '⚽', answer: 'B', options: ['B', 'V'], hint: 'Pelota de fútbol' },
+                { word: 'bosque', emoji: '🌳', answer: 'B', options: ['B', 'V'], hint: 'Lugar con muchos árboles' },
+                { word: 'botella', emoji: '🍾', answer: 'B', options: ['B', 'V'], hint: 'Recipiente para líquidos' },
+                { word: 'burbuja', emoji: '🫧', answer: 'B', options: ['B', 'V'], hint: 'Esfera de aire en agua' },
+                { word: 'barba', emoji: '🧔', answer: 'B', options: ['B', 'V'], hint: 'Vello facial' },
+                { word: 'bingo', emoji: '🎰', answer: 'B', options: ['B', 'V'], hint: 'Juego de números' },
+                { word: 'béisbol', emoji: '⚾', answer: 'B', options: ['B', 'V'], hint: 'Deporte con bate' },
+                { word: 'bistec', emoji: '🥩', answer: 'B', options: ['B', 'V'], hint: 'Filete de carne' },
+                { word: 'biblia', emoji: '📖', answer: 'B', options: ['B', 'V'], hint: 'Libro sagrado' },
+                { word: 'burbuja', emoji: '💧', answer: 'B', options: ['B', 'V'], hint: 'Globo de aire' },
+                { word: 'bondad', emoji: '💖', answer: 'B', options: ['B', 'V'], hint: 'Cualidad de bueno' },
+                { word: 'burbuja', emoji: '🫧', answer: 'B', options: ['B', 'V'], hint: 'Bola de aire en líquido' },
+                { word: 'banco', emoji: '🏦', answer: 'B', options: ['B', 'V'], hint: 'Lugar para guardar dinero' },
+                { word: 'biblioteca', emoji: '📚', answer: 'B', options: ['B', 'V'], hint: 'Lugar con libros' },
+                { word: 'burbuja', emoji: '🫧', answer: 'B', options: ['B', 'V'], hint: 'Esfera transparente' },
+                { word: 'burbuja', emoji: '🫧', answer: 'B', options: ['B', 'V'], hint: 'Pompa de jabón' },
+                { word: 'burbuja', emoji: '🫧', answer: 'B', options: ['B', 'V'], hint: 'Glóbulo de aire' },
+                { word: 'burbuja', emoji: '🫧', answer: 'B', options: ['B', 'V'], hint: 'Burbuja de jabón' },
+                { word: 'burbuja', emoji: '🫧', answer: 'B', options: ['B', 'V'], hint: 'Burbuja de agua' },
+                // ---- CON V ----
+                { word: 'vaca', emoji: '🐮', answer: 'V', options: ['B', 'V'], hint: 'Animal que da leche' },
+                { word: 'ventana', emoji: '🪟', answer: 'V', options: ['B', 'V'], hint: 'Abertura para mirar' },
+                { word: 'vino', emoji: '🍷', answer: 'V', options: ['B', 'V'], hint: 'Bebida de uva' },
+                { word: 'vela', emoji: '🕯️', answer: 'V', options: ['B', 'V'], hint: 'Cilindro de cera' },
+                { word: 'volar', emoji: '🕊️', answer: 'V', options: ['B', 'V'], hint: 'Moverse por el aire' },
+                { word: 'verano', emoji: '☀️', answer: 'V', options: ['B', 'V'], hint: 'Estación más calurosa' },
+                { word: 'verde', emoji: '🟢', answer: 'V', options: ['B', 'V'], hint: 'Color de la hierba' },
+                { word: 'viento', emoji: '💨', answer: 'V', options: ['B', 'V'], hint: 'Aire en movimiento' },
+                { word: 'vampiro', emoji: '🧛', answer: 'V', options: ['B', 'V'], hint: 'Ser que chupa sangre' },
+                { word: 'violín', emoji: '🎻', answer: 'V', options: ['B', 'V'], hint: 'Instrumento de cuerda' },
+                { word: 'vaca', emoji: '🐄', answer: 'V', options: ['B', 'V'], hint: 'Hembra del toro' },
+                { word: 'valiente', emoji: '🦸', answer: 'V', options: ['B', 'V'], hint: 'Persona sin miedo' },
+                { word: 'ventilador', emoji: '🌀', answer: 'V', options: ['B', 'V'], hint: 'Aparato que hace aire' },
+                { word: 'vestido', emoji: '👗', answer: 'V', options: ['B', 'V'], hint: 'Prenda de mujer' },
+                { word: 'vaso', emoji: '🥛', answer: 'V', options: ['B', 'V'], hint: 'Recipiente para beber' },
+                { word: 'vacaciones', emoji: '🏖️', answer: 'V', options: ['B', 'V'], hint: 'Días de descanso' },
+                { word: 'vehículo', emoji: '🚗', answer: 'V', options: ['B', 'V'], hint: 'Medio de transporte' },
+                { word: 'veloz', emoji: '⚡', answer: 'V', options: ['B', 'V'], hint: 'Muy rápido' },
+                { word: 'vida', emoji: '🌱', answer: 'V', options: ['B', 'V'], hint: 'Estado de los seres vivos' },
+                { word: 'vino', emoji: '🍇', answer: 'V', options: ['B', 'V'], hint: 'Bebida alcohólica' },
+                { word: 'violín', emoji: '🎻', answer: 'V', options: ['B', 'V'], hint: 'Instrumento musical' },
+                { word: 'vuelo', emoji: '✈️', answer: 'V', options: ['B', 'V'], hint: 'Viaje en avión' },
+                { word: 'vaca', emoji: '🐄', answer: 'V', options: ['B', 'V'], hint: 'Animal de granja' },
+                { word: 'viento', emoji: '🌬️', answer: 'V', options: ['B', 'V'], hint: 'Corriente de aire' },
+                { word: 'ventana', emoji: '🪟', answer: 'V', options: ['B', 'V'], hint: 'Cristal en la pared' },
+                { word: 'vino', emoji: '🍷', answer: 'V', options: ['B', 'V'], hint: 'Zumo fermentado' },
+                { word: 'verdura', emoji: '🥦', answer: 'V', options: ['B', 'V'], hint: 'Alimento vegetal' },
+                { word: 'volar', emoji: '🛩️', answer: 'V', options: ['B', 'V'], hint: 'Desplazarse por el aire' },
+                { word: 'valiente', emoji: '🦁', answer: 'V', options: ['B', 'V'], hint: 'Que tiene valor' },
+                { word: 'vela', emoji: '🕯️', answer: 'V', options: ['B', 'V'], hint: 'Fuente de luz' }
+            ];
+
+            // ============================================================
+            // UTILIDADES
+            // ============================================================
+            
+            // Barajar array (Fisher-Yates)
+            function shuffle(array) {
+                const arr = array.slice();
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+            
+            // Obtener longitud del hueco
+            function getBlankLength(answer) {
+                if (answer === 'GU' || answer === 'QU') return 2;
+                return 1;
+            }
+            
+            // ============================================================
+            // GENERACIÓN
+            // ============================================================
+            
+            function generateWorksheets() {
+                const exercisesPerPage = parseInt(exercisesCountInput.value);
+                const pagesCount = parseInt(pagesCountInput.value);
+                
+                const selectedPairs = [];
+                const pairNames = {
+                    'GJ': 'G/J',
+                    'GUG': 'GU/G',
+                    'CQUK': 'C/QU/K',
+                    'CQU': 'C/QU',
+                    'BV': 'B/V'
+                };
+                
+                if (pairGJCheckbox.checked) selectedPairs.push('GJ');
+                if (pairGUCheckbox.checked) selectedPairs.push('GUG');
+                if (pairCKCheckbox.checked) selectedPairs.push('CQUK');
+                if (pairCQUCheckbox.checked) selectedPairs.push('CQU');
+                if (pairBVCheckbox.checked) selectedPairs.push('BV');
+                
+                if (selectedPairs.length === 0) {
+                    alert('Por favor, selecciona al menos un par de letras.');
+                    return;
+                }
+                
+                opsDisplay.textContent = selectedPairs.map(p => pairNames[p]).join(', ');
+                
+                const wordsByPair = {
+                    'GJ': wordsGJ,
+                    'GUG': wordsGUG,
+                    'CQUK': wordsCQUK,
+                    'CQU': wordsCQU,
+                    'BV': wordsBV
+                };
+                
+                // Construir un pool único de palabras (sin duplicados por word+pair)
+                const seen = new Set();
+                const pool = [];
+                selectedPairs.forEach(pair => {
+                    wordsByPair[pair].forEach(w => {
+                        const key = pair + '|' + w.word;
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            pool.push({ ...w, pair });
+                        }
+                    });
+                });
+                
+                const totalNeeded = exercisesPerPage * pagesCount;
+                
+                if (totalNeeded > pool.length) {
+                    const msg = `Con los pares seleccionados solo hay ${pool.length} palabras únicas disponibles, ` +
+                                `pero has pedido ${totalNeeded}. Se generarán ${pool.length} palabras (sin repetir).`;
+                    alert(msg);
+                }
+                
+                // Barajar pool y tomar las necesarias (sin repetir)
+                const shuffledPool = shuffle(pool);
+                const selectedWords = shuffledPool.slice(0, Math.min(totalNeeded, shuffledPool.length));
+                
+                // Si no hay suficientes, permitimos repetir solo si el usuario insiste
+                // (rellenamos con repeticiones del pool barajado para completar la ficha)
+                if (selectedWords.length < totalNeeded) {
+                    let idx = 0;
+                    while (selectedWords.length < totalNeeded) {
+                        selectedWords.push(shuffledPool[idx % shuffledPool.length]);
+                        idx++;
+                    }
+                }
+                
+                worksheetsContainer.innerHTML = '';
+                
+                let wordIndex = 0;
+                
+                for (let page = 0; page < pagesCount; page++) {
+                    const worksheetElement = document.createElement('div');
+                    worksheetElement.className = 'worksheet';
+                    
+                    if (page === 0) {
+                        worksheetElement.innerHTML = `
+                            <div class="worksheet-header">
+                                <h2 class="worksheet-title">Ficha de Ortografía - Elige la letra correcta</h2>
+                                <p class="worksheet-subtitle">Pares: ${selectedPairs.map(p => pairNames[p]).join(', ')}</p>
+                                <p class="worksheet-subtitle">Hoja ${page + 1} de ${pagesCount}</p>
+                            </div>
+                        `;
+                    } else {
+                        worksheetElement.innerHTML = `
+                            <div class="worksheet-header">
+                                <h2 class="worksheet-title">Ficha de Ortografía (Cont.)</h2>
+                                <p class="worksheet-subtitle">Hoja ${page + 1} de ${pagesCount}</p>
+                            </div>
+                        `;
+                    }
+                    
+                    const exercisesGrid = document.createElement('div');
+                    exercisesGrid.className = 'exercises-grid';
+                    
+                    if (printPreviewMode) {
+                        exercisesGrid.classList.add('print-preview');
+                    }
+                    
+                    for (let i = 0; i < exercisesPerPage; i++) {
+                        if (wordIndex >= selectedWords.length) break;
+                        const wordData = selectedWords[wordIndex++];
+                        
+                        // Calcular posición del hueco
+                        const lower = wordData.word.toLowerCase();
+                        let blankPos = 0;
+                        
+                        if (wordData.pair === 'GJ') {
+                            // Buscar g o j relevante al inicio
+                            for (let j = 0; j < lower.length; j++) {
+                                if (lower[j] === 'g' || lower[j] === 'j') {
+                                    // Saltar "gue"/"gui" para no confundir con GU
+                                    if (lower[j] === 'g' && lower[j+1] === 'u' && (lower[j+2] === 'e' || lower[j+2] === 'i')) {
+                                        continue;
+                                    }
+                                    blankPos = j;
+                                    break;
+                                }
+                            }
+                        } else if (wordData.pair === 'GUG') {
+                            blankPos = lower.indexOf('g');
+                            if (blankPos < 0) blankPos = 0;
+                        } else if (wordData.pair === 'BV') {
+                            // Buscar b o v relevante
+                            for (let j = 0; j < lower.length; j++) {
+                                if (lower[j] === 'b' || lower[j] === 'v') {
+                                    blankPos = j;
+                                    break;
+                                }
+                            }
+                        } else {
+                            // C / QU / K
+                            for (let j = 0; j < lower.length; j++) {
+                                if (lower[j] === 'c' || lower[j] === 'k') {
+                                    blankPos = j;
+                                    break;
+                                }
+                                if (lower[j] === 'q' && lower[j+1] === 'u') {
+                                    blankPos = j;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        const blankLength = getBlankLength(wordData.answer);
+                        const before = wordData.word.substring(0, blankPos);
+                        const after = wordData.word.substring(blankPos + blankLength);
+                        
+                        const exerciseElement = document.createElement('div');
+                        exerciseElement.className = 'exercise-choice';
+                        
+                        const optionsHtml = wordData.options.map(opt => 
+                            `<span class="option" data-correct="${opt === wordData.answer}">${opt}</span>`
+                        ).join('');
+                        
+                        exerciseElement.innerHTML = `
+                            <div class="word-image">${wordData.emoji}</div>
+                            <div class="word-prompt">
+                                <div class="word-with-blank">
+                                    ${before}<span class="blank">${'_'.repeat(blankLength)}</span>${after}
+                                </div>
+                                <div class="word-hint">${wordData.hint}</div>
+                                <div class="options">${optionsHtml}</div>
+                                <div class="word-solution">✅ Solución: ${wordData.word}</div>
+                            </div>
+                        `;
+                        
+                        const options = exerciseElement.querySelectorAll('.option');
+                        const solution = exerciseElement.querySelector('.word-solution');
+                        
+                        options.forEach(option => {
+                            option.addEventListener('click', function() {
+                                const isCorrect = this.dataset.correct === 'true';
+                                
+                                if (isCorrect) {
+                                    this.classList.add('correct');
+                                    solution.classList.add('visible');
+                                    options.forEach(o => {
+                                        if (o !== this) {
+                                            o.style.opacity = '0.4';
+                                            o.style.pointerEvents = 'none';
+                                        }
+                                    });
+                                    const blank = exerciseElement.querySelector('.blank');
+                                    blank.textContent = wordData.answer;
+                                    blank.style.borderBottomColor = '#2ecc71';
+                                    blank.style.color = '#2ecc71';
+                                } else {
+                                    this.classList.add('incorrect', 'selected-wrong');
+                                    setTimeout(() => this.classList.remove('selected-wrong'), 300);
+                                    setTimeout(() => this.classList.remove('incorrect'), 800);
+                                }
+                            });
+                        });
+                        
+                        exercisesGrid.appendChild(exerciseElement);
+                    }
+                    
+                    worksheetElement.appendChild(exercisesGrid);
+                    
+                    // Pie de página solo en la última hoja
+                    if (page === pagesCount - 1) {
+                        const footer = document.createElement('div');
+                        footer.className = 'worksheet-footer';
+                        footer.innerHTML = `
+                            <p>Elige la letra correcta para completar cada palabra. ¡Puedes comprobar tu respuesta!</p>
+                            <p>Hoja ${page + 1} de ${pagesCount}</p>
+                        `;
+                        worksheetElement.appendChild(footer);
+                    }
+                    
+                    // Añadir normas imprimibles según la opción elegida
+                    const printRulesOption = document.querySelector('input[name="printRules"]:checked').value;
+                    
+                    if (printRulesOption === 'after' && page === pagesCount - 1) {
+                        // Al final de la última hoja
+                        const rulesDiv = document.createElement('div');
+                        rulesDiv.className = 'rules-printable rules-after-sheet';
+                        rulesDiv.innerHTML = rulesPanelSource.outerHTML;
+                        worksheetElement.appendChild(rulesDiv);
+                    }
+                    
+                    worksheetsContainer.appendChild(worksheetElement);
+                }
+                
+                // Si se pidió hoja nueva para normas, la añadimos como hoja aparte
+                const printRulesOption = document.querySelector('input[name="printRules"]:checked').value;
+                if (printRulesOption === 'newpage') {
+                    const rulesPage = document.createElement('div');
+                    rulesPage.className = 'worksheet';
+                    const rulesDiv = document.createElement('div');
+                    rulesDiv.className = 'rules-printable rules-on-new-page';
+                    rulesDiv.style.display = 'block';
+                    rulesDiv.innerHTML = rulesPanelSource.outerHTML;
+                    rulesPage.appendChild(rulesDiv);
+                    worksheetsContainer.appendChild(rulesPage);
+                }
+                
+                const uniqueCount = Math.min(totalNeeded, pool.length);
+                const repeatedCount = totalNeeded - uniqueCount;
+                statsDisplay.textContent = 
+                    `Total palabras: ${totalNeeded} | Únicas: ${uniqueCount}` +
+                    (repeatedCount > 0 ? ` | Repetidas: ${repeatedCount} (catálogo insuficiente)` : ' | Sin repeticiones ✓') +
+                    ` | Pares: ${selectedPairs.length}`;
+            }
+            
+            // Generar al cargar
+            generateWorksheets();
+            
+            // Event listeners
+            generateBtn.addEventListener('click', generateWorksheets);
+            printBtn.addEventListener('click', function() {
+                window.print();
+            });
+            
+            previewBtn.addEventListener('click', togglePrintPreview);
+            
+            exercisesCountInput.addEventListener('change', function() {
+                let value = parseInt(this.value);
+                if (value % 3 !== 0) {
+                    value = Math.max(3, Math.floor(value / 3) * 3);
+                    this.value = value;
+                }
+            });
+            
+            function togglePrintPreview() {
+                printPreviewMode = !printPreviewMode;
+                const exercisesContainers = document.querySelectorAll('.exercises-grid');
+                
+                if (printPreviewMode) {
+                    exercisesContainers.forEach(container => {
+                        container.classList.add('print-preview');
+                    });
+                    previewBtn.textContent = 'Salir de vista previa';
+                    previewStatus.textContent = 'Vista previa de impresión activada';
+                    previewStatus.style.color = '#27ae60';
+                } else {
+                    exercisesContainers.forEach(container => {
+                        container.classList.remove('print-preview');
+                    });
+                    previewBtn.textContent = 'Vista previa de impresión';
+                    previewStatus.textContent = '';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
