@@ -45,6 +45,29 @@
                 </a>
               </li>
 
+			{# CANCIONERO #}
+              <li class="nav-item">
+                <a data-bs-toggle="collapse" href="#cancionero">
+                  <i class="fas fa-guitar"></i>
+                  <p>Cancionero</p>
+                  <span class="caret"></span>
+                </a>
+                <div class="collapse" id="cancionero">
+                  <ul class="nav nav-collapse">
+                    <li>
+                      <a href="{{ path('app_tema_index') }}">
+                        <span class="sub-item">Temas</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="{{ path('app_tema_new') }}">
+                        <span class="sub-item">Nuevo tema</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </li>
+
 			{# COCHE COMPARTIDO #}
               <li class="nav-item">
                 <a data-bs-toggle="collapse" href="#car">

@@ -1,0 +1,357 @@
+<?php
+
+namespace App\Tests\Cancionero;
+
+use App\Entity\Tema;
+use App\Entity\TemaEtiqueta;
+use App\Entity\User;
+use App\Enum\TemaEstado;
+use App\Enum\TemaVisibilidad;
+use App\Tests\DatabaseWebTestCase;
+
+/**
+ * Cancionero: CRUD de temas, permisos, saneado del HTML y filtros del listado.
+ */
+final class TemaControllerTest extends DatabaseWebTestCase
+{
+    // ---------------------------------------------------------------- acceso
+
+    public function testAnonimoEsRedirigidoAlLogin(): void
+    {
+        foreach (['/tema', '/tema/new'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseRedirects('/login', null, $url);
+        }
+    }
+
+    public function testTemaPrivadoNoEsAccesibleParaOtros(): void
+    {
+        $tema = $this->crearTema($this->crearUsuario('autor@example.test'), 'Secreto');
+        $this->client->loginUser($this->crearUsuario('otro@example.test'));
+
+        foreach (['/tema/%d', '/tema/%d/edit'] as $url) {
+            $this->client->request('GET', sprintf($url, $tema->getId()));
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        $this->client->request('POST', '/tema/' . $tema->getId(), ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTemaCompartidoSePuedeVerPeroNoModificar(): void
+    {
+        $tema = $this->crearTema($this->crearUsuario('autor@example.test', 'autora'), 'Compartido', TemaVisibilidad::COMPARTIDO);
+        $this->client->loginUser($this->crearUsuario('otro@example.test'));
+
+        $this->client->request('GET', '/tema/' . $tema->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.alert-info', 'autora');
+        self::assertSelectorNotExists('a[href$="/edit"]');
+
+        $this->client->request('GET', '/tema/' . $tema->getId() . '/edit');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->request('POST', '/tema/' . $tema->getId(), ['_token' => 'x']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    // ---------------------------------------------------------------- CRUD
+
+    public function testCrearTemaConEnlacesYEtiquetas(): void
+    {
+        $user = $this->crearUsuario('autor@example.test');
+        $this->client->loginUser($user);
+
+        $this->enviarFormulario('/tema/new', [
+            'titulo' => 'Wish You Were Here',
+            'autor' => 'Pink Floyd',
+            'tonalidad' => 'G',
+            'cejilla' => '0',
+            'dificultad' => '2',
+            'estado' => TemaEstado::APRENDIENDO->value,
+            'visibilidad' => TemaVisibilidad::COMPARTIDO->value,
+            'etiquetas' => 'Rock, Los del Garaje,rock ,  ',
+            'enlaces' => [
+                ['tipo' => 'video', 'url' => 'https://www.youtube.com/watch?v=IXdNnw99-Ic', 'descripcion' => 'Original'],
+                ['tipo' => 'acordes', 'url' => 'https://www.ultimate-guitar.com/tab/123', 'descripcion' => ''],
+            ],
+            'adaptacion' => '<h4>Intro</h4><pre>Em7     G\nSo, so you think</pre>',
+        ]);
+        self::assertResponseRedirects();
+
+        $tema = $this->buscarTema('Wish You Were Here');
+        self::assertSame($user->getId(), $tema->getPropietario()->getId());
+        self::assertSame(TemaEstado::APRENDIENDO, $tema->getEstado());
+        self::assertTrue($tema->esCompartido());
+        self::assertCount(2, $tema->getEnlaces());
+        self::assertCount(1, $tema->getVideosYoutube());
+        // "Rock" y "rock" son la misma etiqueta; las vacías se descartan
+        self::assertSame(['Los del Garaje', 'Rock'], $this->nombresEtiquetas($tema));
+        self::assertStringContainsString('<pre>', (string) $tema->getAdaptacion());
+
+        // La ficha incrusta el vídeo de YouTube y enlaza el resto
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('iframe[src="https://www.youtube-nocookie.com/embed/IXdNnw99-Ic"]');
+        self::assertSelectorExists('a[href="https://www.ultimate-guitar.com/tab/123"]');
+    }
+
+    public function testLasEtiquetasExistentesSeReutilizan(): void
+    {
+        $user = $this->crearUsuario('autor@example.test');
+        $this->client->loginUser($user);
+
+        $this->enviarFormulario('/tema/new', ['titulo' => 'Uno', 'etiquetas' => 'Folk']);
+        $this->enviarFormulario('/tema/new', ['titulo' => 'Dos', 'etiquetas' => 'FOLK,Bossa']);
+
+        $etiquetas = $this->em->getRepository(TemaEtiqueta::class)->findBy(['user' => $user], ['nombre' => 'ASC']);
+        // Se conserva la grafía con la que se creó ("Folk", no "FOLK")
+        self::assertSame(['Bossa', 'Folk'], array_map(fn ($e) => $e->getNombre(), $etiquetas));
+        self::assertSame(['Bossa', 'Folk'], $this->nombresEtiquetas($this->buscarTema('Dos')));
+    }
+
+    public function testLasEtiquetasSonDeCadaUsuario(): void
+    {
+        $ana = $this->crearUsuario('ana@example.test');
+        $this->crearTema($ana, 'De Ana', etiquetas: ['Grupo secreto']);
+
+        $this->client->loginUser($this->crearUsuario('luis@example.test'));
+        $crawler = $this->client->request('GET', '/tema/new');
+        self::assertStringNotContainsString('Grupo secreto', $crawler->filter('#tema_etiquetas')->attr('data-symfony--ux-autocomplete--autocomplete-tom-select-options-value'));
+
+        $this->enviarFormulario('/tema/new', ['titulo' => 'De Luis', 'etiquetas' => 'Grupo secreto']);
+        self::assertSame(2, $this->em->getRepository(TemaEtiqueta::class)->count([]));
+    }
+
+    public function testEditarTema(): void
+    {
+        $user = $this->crearUsuario('autor@example.test');
+        $tema = $this->crearTema($user, 'Antes', etiquetas: ['vieja']);
+        $this->client->loginUser($user);
+
+        $this->enviarFormulario('/tema/' . $tema->getId() . '/edit', [
+            'titulo' => 'Después',
+            'etiquetas' => 'nueva',
+            'enlaces' => [['tipo' => 'partitura', 'url' => 'https://example.com/partitura.pdf']],
+        ]);
+        self::assertResponseRedirects('/tema/' . $tema->getId());
+
+        $tema = $this->buscarTema('Después');
+        self::assertSame(['nueva'], $this->nombresEtiquetas($tema));
+        self::assertCount(1, $tema->getEnlaces());
+    }
+
+    public function testEnlaceConEsquemaPeligrosoSeRechaza(): void
+    {
+        $this->client->loginUser($this->crearUsuario('autor@example.test'));
+
+        $this->enviarFormulario('/tema/new', [
+            'titulo' => 'Malicioso',
+            'enlaces' => [['tipo' => 'otro', 'url' => 'javascript:alert(1)']],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertNull($this->em->getRepository(Tema::class)->findOneBy(['titulo' => 'Malicioso']));
+    }
+
+    public function testBorrarTemaPropio(): void
+    {
+        $user = $this->crearUsuario('autor@example.test');
+        $tema = $this->crearTema($user, 'Para borrar');
+        $this->client->loginUser($user);
+
+        $crawler = $this->client->request('GET', '/tema/' . $tema->getId());
+        $this->client->submit($crawler->filter('form[action="/tema/' . $tema->getId() . '"]')->form());
+
+        self::assertResponseRedirects('/tema');
+        $this->em->clear();
+        self::assertNull($this->em->getRepository(Tema::class)->findOneBy(['titulo' => 'Para borrar']));
+    }
+
+    // ---------------------------------------------------------------- HTML
+
+    public function testAdaptacionSeSaneaSinTruncarTemasLargos(): void
+    {
+        $this->client->loginUser($this->crearUsuario('autor@example.test'));
+
+        $letraLarga = str_repeat('<pre>Am       F        C        G' . "\n" . 'Una línea de letra bastante larga</pre>', 600);
+        self::assertGreaterThan(20000, \strlen($letraLarga));
+
+        $this->enviarFormulario('/tema/new', [
+            'titulo' => 'Largo',
+            'adaptacion' => '<p><strong>Estribillo</strong></p><script>alert(1)</script><img src=x onerror="alert(2)">' . $letraLarga . '<p>FIN</p>',
+            'notas' => '<a href="javascript:alert(3)">x</a><iframe src="https://evil.example"></iframe>',
+        ]);
+        self::assertResponseRedirects();
+
+        $tema = $this->buscarTema('Largo');
+        $html = strtolower((string) $tema->getAdaptacion() . $tema->getNotas());
+        foreach (['<script', 'onerror', 'javascript:', '<iframe'] as $peligroso) {
+            self::assertStringNotContainsString($peligroso, $html);
+        }
+        self::assertStringContainsString('<strong>Estribillo</strong>', (string) $tema->getAdaptacion());
+        self::assertStringEndsWith('<p>FIN</p>', (string) $tema->getAdaptacion());
+    }
+
+    public function testHtmlAlmacenadoSeSaneaAlMostrar(): void
+    {
+        $user = $this->crearUsuario('autor@example.test');
+        $tema = $this->crearTema($user, 'Almacenado');
+        $tema->setAdaptacion('<pre>C G</pre><script>alert(1)</script>');
+        $this->em->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/tema/' . $tema->getId());
+
+        $html = $this->client->getCrawler()->filter('#tema-adaptacion')->html();
+        self::assertStringNotContainsString('<script', $html);
+        self::assertStringContainsString('<pre>C G</pre>', $html);
+    }
+
+    // ---------------------------------------------------------------- listado
+
+    public function testListadoMuestraPropiosYCompartidosPeroNoPrivadosAjenos(): void
+    {
+        $yo = $this->crearUsuario('yo@example.test');
+        $otro = $this->crearUsuario('otro@example.test');
+        $this->crearTema($yo, 'Mío privado');
+        $this->crearTema($otro, 'Ajeno compartido', TemaVisibilidad::COMPARTIDO);
+        $this->crearTema($otro, 'Ajeno privado');
+        $this->client->loginUser($yo);
+
+        self::assertSame(['Ajeno compartido', 'Mío privado'], $this->titulosListado());
+        self::assertSame(['Mío privado'], $this->titulosListado(['ambito' => 'mios']));
+        self::assertSame(['Ajeno compartido'], $this->titulosListado(['ambito' => 'compartidos']));
+    }
+
+    public function testFiltrosDelListado(): void
+    {
+        $yo = $this->crearUsuario('yo@example.test');
+        $this->crearTema($yo, 'Hotel California', autor: 'Eagles', tonalidad: 'Bm', dificultad: 4, etiquetas: ['Rock']);
+        $this->crearTema($yo, 'Garota de Ipanema', autor: 'Jobim', tonalidad: 'F', dificultad: 3, etiquetas: ['Bossa'], estado: TemaEstado::DOMINADO);
+        $this->crearTema($yo, 'Stairway to Heaven', autor: 'Led Zeppelin', tonalidad: 'Am', dificultad: 5, etiquetas: ['Rock', 'Clásicos']);
+        $this->client->loginUser($yo);
+
+        self::assertSame(['Hotel California', 'Stairway to Heaven'], $this->titulosListado(['etiqueta' => 'rock']));
+        self::assertSame(['Garota de Ipanema'], $this->titulosListado(['q' => 'JOBIM']));
+        self::assertSame(['Stairway to Heaven'], $this->titulosListado(['q' => 'heaven']));
+        self::assertSame(['Hotel California'], $this->titulosListado(['tonalidad' => 'Bm']));
+        self::assertSame(['Stairway to Heaven'], $this->titulosListado(['dificultad' => '5']));
+        self::assertSame(['Garota de Ipanema'], $this->titulosListado(['estado' => 'dominado']));
+        // La etiqueta muestra todas las del tema, no sólo la filtrada
+        $this->client->request('GET', '/tema', ['etiqueta' => 'clásicos']);
+        self::assertSelectorTextContains('#temas tbody', 'Rock');
+    }
+
+    public function testOrdenacionDelListado(): void
+    {
+        $yo = $this->crearUsuario('yo@example.test');
+        $this->crearTema($yo, 'B', dificultad: 1);
+        $this->crearTema($yo, 'A', dificultad: 3);
+        $this->crearTema($yo, 'C', dificultad: 2);
+        $this->client->loginUser($yo);
+
+        self::assertSame(['A', 'B', 'C'], $this->titulosListado());
+        self::assertSame(['C', 'B', 'A'], $this->titulosListado(['orden' => 'titulo', 'direccion' => 'desc']));
+        self::assertSame(['B', 'C', 'A'], $this->titulosListado(['orden' => 'dificultad']));
+        self::assertSame(['A', 'C', 'B'], $this->titulosListado(['orden' => 'dificultad', 'direccion' => 'desc']));
+    }
+
+    public function testParametrosManipuladosSeIgnoran(): void
+    {
+        $yo = $this->crearUsuario('yo@example.test');
+        $this->crearTema($yo, 'Único');
+        $this->client->loginUser($yo);
+
+        self::assertSame(['Único'], $this->titulosListado([
+            'orden' => 't.id; DROP TABLE tema',
+            'direccion' => 'sideways',
+            'etiqueta' => 'no-existe',
+            'ambito' => 'todo-el-mundo',
+            'estado' => ['x'],
+        ]));
+        self::assertSelectorNotExists('.is-invalid');
+    }
+
+    // ---------------------------------------------------------------- utilidades
+
+    /**
+     * @param array<string, mixed> $campos
+     */
+    private function enviarFormulario(string $url, array $campos): void
+    {
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $valores = $crawler->filter('form[name="tema"]')->form()->getPhpValues();
+
+        $valores['tema'] = array_merge($valores['tema'], ['enlaces' => []], $campos);
+        $this->client->request('POST', $url, $valores);
+    }
+
+    /**
+     * @param array<string, mixed> $query
+     *
+     * @return string[]
+     */
+    private function titulosListado(array $query = []): array
+    {
+        $crawler = $this->client->request('GET', '/tema', $query);
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('#temas tbody td:first-child a')->each(fn ($a) => $a->text());
+    }
+
+    private function buscarTema(string $titulo): Tema
+    {
+        $this->em->clear();
+        $tema = $this->em->getRepository(Tema::class)->findOneBy(['titulo' => $titulo]);
+        self::assertNotNull($tema, "No se encontró el tema «{$titulo}»");
+
+        return $tema;
+    }
+
+    /**
+     * @return string[]
+     */
+    private function nombresEtiquetas(Tema $tema): array
+    {
+        $nombres = $tema->getEtiquetas()->map(fn (TemaEtiqueta $e) => $e->getNombre())->toArray();
+        sort($nombres);
+
+        return $nombres;
+    }
+
+    /**
+     * @param string[] $etiquetas
+     */
+    private function crearTema(
+        User $propietario,
+        string $titulo,
+        TemaVisibilidad $visibilidad = TemaVisibilidad::PRIVADO,
+        ?string $autor = null,
+        ?string $tonalidad = null,
+        ?int $dificultad = null,
+        array $etiquetas = [],
+        TemaEstado $estado = TemaEstado::POR_APRENDER,
+    ): Tema {
+        $tema = (new Tema())
+            ->setTitulo($titulo)
+            ->setPropietario($propietario)
+            ->setVisibilidad($visibilidad)
+            ->setAutor($autor)
+            ->setTonalidad($tonalidad)
+            ->setDificultad($dificultad)
+            ->setEstado($estado);
+
+        foreach ($etiquetas as $nombre) {
+            $etiqueta = $this->em->getRepository(TemaEtiqueta::class)->findOneBy(['user' => $propietario, 'nombre' => $nombre])
+                ?? new TemaEtiqueta($propietario, $nombre);
+            $tema->addEtiqueta($etiqueta);
+        }
+
+        $this->em->persist($tema);
+        $this->em->flush();
+
+        return $tema;
+    }
+}

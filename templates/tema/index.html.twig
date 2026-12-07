@@ -1,0 +1,114 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cancionero{% endblock %}
+
+{# Cabecera de columna que ordena el listado conservando los filtros actuales #}
+{% macro columna(titulo, campo, orden, direccion) %}
+    {% set activa = orden == campo %}
+    {% set nuevaDireccion = activa and direccion == 'asc' ? 'desc' : 'asc' %}
+    <a href="{{ path('app_tema_index', app.request.query.all|merge({orden: campo, direccion: nuevaDireccion})) }}"
+       class="text-reset text-decoration-none text-nowrap">
+        {{ titulo }}
+        {% if activa %}<i class="fas fa-sort-{{ direccion == 'asc' ? 'up' : 'down' }}"></i>{% else %}<i class="fas fa-sort text-muted"></i>{% endif %}
+    </a>
+{% endmacro %}
+
+{% block body %}
+    {% import _self as m %}
+    {% import 'tema/_macros.html.twig' as t %}
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+        <h2 class="mb-0"><i class="fas fa-guitar"></i> Cancionero</h2>
+        <a href="{{ path('app_tema_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nuevo tema</a>
+    </div>
+
+    {# FILTROS #}
+    <div class="card mb-3">
+        <div class="card-body">
+            {{ form_start(filtro, {attr: {class: 'row g-2 align-items-end'}}) }}
+                <div class="col-12 col-md-6 col-lg-4">{{ form_row(filtro.q) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.ambito) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.etiqueta) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.tonalidad) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.dificultad) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.estado) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.orden) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.direccion) }}</div>
+                <div class="col-12 col-lg-auto mb-3">
+                    <button class="btn btn-primary"><i class="fas fa-filter"></i> Filtrar</button>
+                    {% if hayFiltros %}
+                        <a href="{{ path('app_tema_index') }}" class="btn btn-outline-secondary">Quitar filtros</a>
+                    {% endif %}
+                </div>
+            {{ form_end(filtro) }}
+        </div>
+    </div>
+
+    <p class="text-muted small">{{ temas|length }} {{ temas|length == 1 ? 'tema' : 'temas' }}</p>
+
+    {# LISTADO #}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="temas">
+            <thead>
+                <tr>
+                    <th>{{ m.columna('Título', 'titulo', orden, direccion) }}</th>
+                    <th>{{ m.columna('Autor', 'autor', orden, direccion) }}</th>
+                    <th>{{ m.columna('Tono', 'tonalidad', orden, direccion) }}</th>
+                    <th>{{ m.columna('Dificultad', 'dificultad', orden, direccion) }}</th>
+                    <th>{{ m.columna('Estado', 'estado', orden, direccion) }}</th>
+                    <th>Etiquetas</th>
+                    <th class="text-center">Enlaces</th>
+                    <th>{{ m.columna('Modificado', 'actualizado', orden, direccion) }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for tema in temas %}
+                {% set mio = tema.esPropietario(app.user) %}
+                <tr>
+                    <td>
+                        <a href="{{ path('app_tema_show', {id: tema.id}) }}" class="fw-bold">{{ tema.titulo }}</a>
+                        {% if not mio %}
+                            <div class="small text-muted"><i class="fas fa-share-alt"></i> {{ tema.propietario.username ?? 'Otro usuario' }}</div>
+                        {% elseif tema.esCompartido %}
+                            <i class="fas fa-share-alt text-muted small" title="Compartido"></i>
+                        {% endif %}
+                    </td>
+                    <td>{{ tema.autor }}</td>
+                    <td class="text-nowrap">
+                        {{ tema.tonalidad }}
+                        {% if tema.cejilla %}<span class="small text-muted">· cejilla {{ tema.cejilla }}</span>{% endif %}
+                    </td>
+                    <td>{{ t.estrellas(tema.dificultad) }}</td>
+                    <td><span class="badge bg-{{ tema.estado.badge }}">{{ tema.estado.label }}</span></td>
+                    <td>
+                        {% for etiqueta in tema.etiquetas %}
+                            <a href="{{ path('app_tema_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
+                        {% endfor %}
+                    </td>
+                    <td class="text-center text-nowrap small">
+                        {% if tema.videosYoutube|length %}<span title="Vídeos de YouTube"><i class="fab fa-youtube text-danger"></i> {{ tema.videosYoutube|length }}</span>{% endif %}
+                        {% if tema.otrosEnlaces|length %}<span title="Otros enlaces"><i class="fas fa-link"></i> {{ tema.otrosEnlaces|length }}</span>{% endif %}
+                    </td>
+                    <td class="small text-nowrap">{{ tema.updatedAt|date('d/m/Y') }}</td>
+                    <td class="text-nowrap">
+                        {% if is_granted('TEMA_EDIT', tema) %}
+                            <a href="{{ path('app_tema_edit', {id: tema.id}) }}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-4">
+                        {% if hayFiltros %}
+                            Ningún tema coincide con los filtros.
+                        {% else %}
+                            Todavía no hay temas. <a href="{{ path('app_tema_new') }}">Añade el primero</a>.
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

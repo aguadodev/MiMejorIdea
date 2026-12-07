@@ -1,0 +1,8 @@
+{# Dificultad (1-5) en estrellas #}
+{% macro estrellas(n) %}
+    {%- if n -%}
+        <span class="text-warning text-nowrap" title="Dificultad {{ n }}/5">
+            {%- for i in 1..5 %}{{ i <= n ? '★' : '☆' }}{% endfor -%}
+        </span>
+    {%- endif -%}
+{% endmacro %}

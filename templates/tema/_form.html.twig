@@ -1,0 +1,87 @@
+{# Fila de un enlace de la colección (también se usa como prototipo para añadir nuevos) #}
+{% macro enlace(campo) %}
+    <div class="row g-2 align-items-start tema-enlace border-bottom pb-2 mb-2">
+        <div class="col-12 col-md-2">{{ form_widget(campo.tipo) }}{{ form_errors(campo.tipo) }}</div>
+        <div class="col-12 col-md-5">{{ form_widget(campo.url) }}{{ form_errors(campo.url) }}</div>
+        <div class="col-10 col-md-4">{{ form_widget(campo.descripcion) }}{{ form_errors(campo.descripcion) }}</div>
+        <div class="col-2 col-md-1 text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm" data-quitar-enlace title="Quitar enlace"><i class="fas fa-trash"></i></button>
+        </div>
+    </div>
+{% endmacro %}
+
+{% import _self as m %}
+
+{{ form_start(form) }}
+    {{ form_errors(form) }}
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">Datos del tema</div></div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">{{ form_row(form.titulo) }}</div>
+                <div class="col-md-6">{{ form_row(form.autor) }}</div>
+            </div>
+            <div class="row">
+                <div class="col-6 col-md-2">{{ form_row(form.tonalidad) }}</div>
+                <div class="col-6 col-md-2">{{ form_row(form.cejilla) }}</div>
+                <div class="col-12 col-md-4">{{ form_row(form.afinacion) }}</div>
+                <div class="col-6 col-md-2">{{ form_row(form.tempo) }}</div>
+                <div class="col-6 col-md-2">{{ form_row(form.dificultad) }}</div>
+            </div>
+            <div class="row">
+                <div class="col-md-4">{{ form_row(form.estado) }}</div>
+                <div class="col-md-8">{{ form_row(form.etiquetas) }}</div>
+            </div>
+            {{ form_row(form.visibilidad) }}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">{{ form_label(form.enlaces) }}</div></div>
+        <div class="card-body">
+            <p class="text-muted small">Los vídeos de YouTube se mostrarán incrustados en la ficha del tema.</p>
+            {{ form_errors(form.enlaces) }}
+            <div id="tema-enlaces"
+                 data-prototype="{{ m.enlace(form.enlaces.vars.prototype)|e('html_attr') }}"
+                 data-index="{{ form.enlaces|length > 0 ? (form.enlaces|last).vars.name + 1 : 0 }}">
+                {% for enlace in form.enlaces %}
+                    {{ m.enlace(enlace) }}
+                {% endfor %}
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="tema-anadir-enlace"><i class="fas fa-plus"></i> Añadir enlace</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {{ form_row(form.adaptacion, {help: 'Consejo: usa el formato «Preformateado» para que los acordes queden alineados sobre la letra.'}) }}
+            {{ form_row(form.notas) }}
+        </div>
+    </div>
+
+    {# Por si no queda ningún enlace en el formulario #}
+    {% do form.enlaces.setRendered %}
+
+    <button class="btn btn-primary"><i class="fas fa-save"></i> {{ button_label|default('Guardar') }}</button>
+{{ form_end(form) }}
+
+<script>
+    (() => {
+        const contenedor = document.getElementById('tema-enlaces');
+        document.getElementById('tema-anadir-enlace').addEventListener('click', () => {
+            const index = Number(contenedor.dataset.index);
+            const plantilla = document.createElement('template');
+            plantilla.innerHTML = contenedor.dataset.prototype.replace(/__name__/g, index).trim();
+            contenedor.appendChild(plantilla.content);
+            contenedor.dataset.index = index + 1;
+            contenedor.lastElementChild.querySelector('input[type=url]')?.focus();
+        });
+        contenedor.addEventListener('click', (e) => {
+            const boton = e.target.closest('[data-quitar-enlace]');
+            if (boton) {
+                boton.closest('.tema-enlace').remove();
+            }
+        });
+    })();
+</script>

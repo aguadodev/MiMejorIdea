@@ -1,0 +1,159 @@
+{% extends 'base.html.twig' %}
+{% import 'tema/_macros.html.twig' as t %}
+
+{% block title %}{{ tema.titulo }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .tema-adaptacion { font-size: var(--tema-fuente, 1rem); }
+        .tema-adaptacion pre {
+            font-family: "Courier New", Consolas, monospace;
+            font-size: inherit;
+            white-space: pre-wrap;
+            background: none;
+            border: 0;
+            padding: 0;
+            margin-bottom: 1rem;
+        }
+        .tema-adaptacion h4 { margin-top: 1.2rem; font-weight: bold; }
+        @media print {
+            .sidebar, .main-header, .footer, .no-print { display: none !important; }
+            .main-panel { width: 100% !important; }
+            .card { border: 0 !important; box-shadow: none !important; }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap align-items-start justify-content-between mb-3 gap-2">
+        <div>
+            <h2 class="mb-0">{{ tema.titulo }}</h2>
+            {% if tema.autor %}<div class="text-muted fs-5">{{ tema.autor }}</div>{% endif %}
+            <div class="mt-1">
+                <span class="badge bg-{{ tema.estado.badge }}">{{ tema.estado.label }}</span>
+                {% for etiqueta in tema.etiquetas %}
+                    <a href="{{ path('app_tema_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="no-print d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" onclick="window.print()" title="Imprimir"><i class="fas fa-print"></i></button>
+            {% if is_granted('TEMA_EDIT', tema) %}
+                <a href="{{ path('app_tema_edit', {id: tema.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Editar</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if not tema.esPropietario(app.user) %}
+        <div class="alert alert-info no-print">
+            <i class="fas fa-share-alt"></i> Tema compartido por <strong>{{ tema.propietario.username ?? 'otro usuario' }}</strong>.
+        </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            {# ADAPTACIÓN #}
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div class="card-title">Adaptación</div>
+                    <div class="btn-group btn-group-sm no-print" role="group" aria-label="Tamaño de letra">
+                        <button type="button" class="btn btn-outline-secondary" data-fuente="-1" title="Reducir letra">A−</button>
+                        <button type="button" class="btn btn-outline-secondary" data-fuente="1" title="Aumentar letra">A+</button>
+                    </div>
+                </div>
+                <div class="card-body tema-adaptacion" id="tema-adaptacion">
+                    {% if tema.adaptacion %}
+                        {# Se sanea también al mostrar: defensa en profundidad #}
+                        {{ tema.adaptacion|sanitize_html('app.tema_sanitizer') }}
+                    {% else %}
+                        <p class="text-muted">Sin adaptación todavía.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if tema.notas %}
+                <div class="card">
+                    <div class="card-header"><div class="card-title">Otros datos</div></div>
+                    <div class="card-body tema-notas">{{ tema.notas|sanitize_html('app.tema_sanitizer') }}</div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            {# FICHA TÉCNICA #}
+            <div class="card">
+                <div class="card-body">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            <tr><th>Tonalidad</th><td>{{ tema.tonalidad ?: '—' }}</td></tr>
+                            <tr><th>Cejilla</th><td>{{ tema.cejilla ? 'Traste ' ~ tema.cejilla : 'Sin cejilla' }}</td></tr>
+                            <tr><th>Afinación</th><td>{{ tema.afinacion ?: 'Estándar' }}</td></tr>
+                            <tr><th>Tempo</th><td>{{ tema.tempo ? tema.tempo ~ ' bpm' : '—' }}</td></tr>
+                            <tr><th>Dificultad</th><td>{{ tema.dificultad ? t.estrellas(tema.dificultad) : '—' }}</td></tr>
+                            <tr><th>Visibilidad</th><td>{{ tema.visibilidad.label }}</td></tr>
+                            <tr><th>Modificado</th><td>{{ tema.updatedAt|date('d/m/Y H:i') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {# ENLACES #}
+            {% if tema.otrosEnlaces %}
+                <div class="card no-print">
+                    <div class="card-header"><div class="card-title">Enlaces</div></div>
+                    <ul class="list-group list-group-flush">
+                        {% for enlace in tema.otrosEnlaces %}
+                            <li class="list-group-item">
+                                <i class="{{ enlace.tipo.icono }} me-1" title="{{ enlace.tipo.label }}"></i>
+                                <a href="{{ enlace.url }}" target="_blank" rel="noopener noreferrer">{{ enlace.etiquetaVisible }}</a>
+                                <span class="small text-muted">({{ enlace.tipo.label }})</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {# VÍDEOS DE YOUTUBE #}
+            {% for video in tema.videosYoutube %}
+                <div class="card no-print">
+                    <div class="ratio ratio-16x9">
+                        <iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtubeId }}"
+                                title="{{ video.etiquetaVisible }}" loading="lazy"
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen></iframe>
+                    </div>
+                    {% if video.descripcion %}
+                        <div class="card-body py-2 small">{{ video.descripcion }}</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="no-print d-flex gap-2">
+        <a href="{{ path('app_tema_index') }}" class="btn btn-secondary">Volver al cancionero</a>
+        {% if is_granted('TEMA_DELETE', tema) %}
+            {{ include('tema/_delete_form.html.twig') }}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        (() => {
+            const adaptacion = document.getElementById('tema-adaptacion');
+            const clave = 'tema-fuente';
+            let tam = Number(localStorage.getItem(clave)) || 1;
+            const aplicar = () => adaptacion.style.setProperty('--tema-fuente', tam + 'rem');
+            aplicar();
+            document.querySelectorAll('[data-fuente]').forEach((boton) => boton.addEventListener('click', () => {
+                tam = Math.min(2.5, Math.max(0.7, tam + Number(boton.dataset.fuente) * 0.1));
+                localStorage.setItem(clave, tam.toFixed(1));
+                aplicar();
+            }));
+        })();
+    </script>
+{% endblock %}

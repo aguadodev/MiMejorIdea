@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nuevo tema{% endblock %}
+
+{% block body %}
+    <h2>Nuevo tema</h2>
+
+    {{ include('tema/_form.html.twig') }}
+
+    <a href="{{ path('app_tema_index') }}" class="btn btn-secondary mt-3">Volver al cancionero</a>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {{ include('tema/_tinymce.html.twig') }}
+{% endblock %}
