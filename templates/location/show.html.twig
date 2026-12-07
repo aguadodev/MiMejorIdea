@@ -9,9 +9,9 @@
 
     <table class="table">
         <tbody>
-        {% if location.user is null or (location.user is same as(app.user)) %}
-            {# Datos privados de la localización que sólo el creador puede ver  #}
-        {% endif %}
+        {% set es_propietario = location.user is not null and app.user is not null and location.user.id == app.user.id %}
+        {% if es_propietario %}
+            {# Datos privados de la localización que sólo el creador puede ver #}
             <tr>
                 <th>Dirección</th>
                 <td>{{ location.address }}</td>
@@ -24,6 +24,7 @@
                 <th>Longitud</th>
                 <td>{{ location.longitude }}</td>
             </tr>
+        {% endif %}
             <tr>
                 <th>Calle</th>
                 <td>{{ location.street }}</td>
@@ -50,7 +51,7 @@
     <a href="javascript:history.back()" class="btn btn-secondary">Volver</a>
 
     {# Sólo muestra el botón de borrar si el usuario creó la localización #}
-    {% if location.user is same as(app.user) %}
+    {% if is_granted('LOCATION_DELETE', location) %}
         {{ include('location/_delete_form.html.twig') }}
     {% endif %}
 

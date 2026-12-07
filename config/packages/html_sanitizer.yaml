@@ -1,0 +1,14 @@
+framework:
+    html_sanitizer:
+        sanitizers:
+            # Sanitizador de lista blanca para el HTML que se edita con TinyMCE
+            # (notas de las recetas). Elimina scripts, manejadores de eventos (on*),
+            # iframes, formularios, atributos "style" y URLs javascript:/data:.
+            app.receta_sanitizer:
+                allow_safe_elements: true
+                allowed_link_schemes: ['http', 'https', 'mailto']
+                allow_relative_links: true
+                allowed_media_schemes: ['http', 'https']
+                allow_relative_medias: true
+                force_https_urls: false
+                max_input_length: 20000

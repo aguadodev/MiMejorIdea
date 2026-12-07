@@ -21,7 +21,8 @@
             </tr>            
             <tr>
                 <th>Notas</th>
-                <td>{{ recetum.notas|raw }}</td>
+                {# El HTML se sanea también al mostrarlo: protege el contenido guardado antes de existir el filtro #}
+                <td>{{ recetum.notas|default('')|sanitize_html('app.receta_sanitizer') }}</td>
             </tr>
         </tbody>
     </table>

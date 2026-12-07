@@ -4,13 +4,16 @@ namespace App\Controller;
 
 use App\Entity\Location;
 use App\Form\LocationType;
+use App\Security\Voter\LocationVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+// Las localizaciones contienen datos personales: sólo para usuarios autenticados
+#[IsGranted('ROLE_USER')]
 #[Route('/location')]
 final class LocationController extends AbstractController
 {
@@ -28,7 +31,8 @@ final class LocationController extends AbstractController
 
             // Redirige/vuelve a la URL que corresponda o a ver la Localización creada
             $url = $request->query->get('redirect_to');
-            if (!is_string($url) || empty($url))
+            // Sólo se permiten rutas internas (evita redirecciones abiertas a otros dominios)
+            if (!is_string($url) || !self::esRutaInterna($url))
                 return $this->redirectToRoute('app_location_show', ['id' => $location->getId()]);
             else
                 return $this->redirect($url);
@@ -52,6 +56,9 @@ final class LocationController extends AbstractController
             throw $this->createNotFoundException("Localización non atopada");
         }
 
+        $this->denyAccessUnlessGranted(LocationVoter::VIEW, $homeLocation);
+        $this->denyAccessUnlessGranted(LocationVoter::VIEW, $workLocation);
+
         return $this->render('location/ruta.html.twig', [
             'homeLocation' => $homeLocation,
             'workLocation' => $workLocation
@@ -72,7 +79,8 @@ final class LocationController extends AbstractController
     }
 
 
-    #[Route('/{id}', name: 'app_location_show', methods: ['GET'])]
+    #[Route('/{id}', name: 'app_location_show', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[IsGranted(LocationVoter::VIEW, subject: 'location')]
     public function show(Location $location): Response
     {
         return $this->render('location/show.html.twig', [
@@ -81,11 +89,10 @@ final class LocationController extends AbstractController
     }
 
 
-    #[Route('/{id}', name: 'app_location_delete', methods: ['POST'])]
+    #[Route('/{id}', name: 'app_location_delete', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted(LocationVoter::DELETE, subject: 'location')]
     public function delete(Request $request, Location $location, EntityManagerInterface $entityManager): Response
     {
-        if (!($location->getUser() === null || $location->getUser() === $this->getUser()))
-            throw new AccessDeniedHttpException('No tienes permiso.');
 
         if ($this->isCsrfTokenValid('delete' . $location->getId(), $request->getPayload()->getString('_token'))) {
             // Si la localización está en uso no se puede borrar para evitar errores de integridad referencial
@@ -99,6 +106,19 @@ final class LocationController extends AbstractController
         }
 
         return $this->redirectToRoute('app_location_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Acepta sólo rutas relativas al propio sitio ("/perfil"), no URLs absolutas
+     * ni rutas "//dominio" o "/\dominio" que el navegador trataría como externas.
+     */
+    private static function esRutaInterna(string $url): bool
+    {
+        return $url !== ''
+            && $url[0] === '/'
+            && !str_starts_with($url, '//')
+            && !str_starts_with($url, '/\\')
+            && !preg_match('/[\x00-\x1F]/', $url);
     }
 
     /*

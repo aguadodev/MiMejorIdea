@@ -9,6 +9,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\AbstractType;
 use App\Repository\IngredienteRepository;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
@@ -41,7 +42,13 @@ class RecetaType extends AbstractType
             ])   
                   
            /* ->add('ingredientes', IngredienteAutocompleteField::class)   */
-            ->add('notas')
+            // Sanea el código HTML que el usuario introduce en el textarea WYSIWYG
+            // (lista blanca definida en config/packages/html_sanitizer.yaml)
+            ->add('notas', TextareaType::class, [
+                'required' => false,
+                'sanitize_html' => true,
+                'sanitizer' => 'app.receta_sanitizer',
+            ])
             //->addEventSubscriber(new RecetaAddNewIngredientListener())
             ->addEventListener(FormEvents::PRE_SUBMIT,[$this,'onPreSubmit'])
         //    ->add('user')
@@ -81,8 +88,6 @@ class RecetaType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Receta::class,
-            // Sanea el código HTML que el usuario introduce en el textArea WYSIWYG
-            'sanitize_html' => true,
         ]);
     }
 }

@@ -8,10 +8,12 @@ use App\Repository\RecetaRepository;
 use CalendarBundle\Serializer\Serializer;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 
 #[Route('/receta')]
 class RecetaController extends AbstractController
@@ -66,7 +68,10 @@ class RecetaController extends AbstractController
 
 
     #[Route('/{id}/json', name: 'app_receta_show_json', methods: ['GET'])]
-    public function showJson(Receta $recetum): Response
+    public function showJson(
+        Receta $recetum,
+        #[Autowire(service: 'html_sanitizer.sanitizer.app.receta_sanitizer')] HtmlSanitizerInterface $sanitizer,
+    ): Response
     {
         /*$json = json_encode($recetum);
         dd($recetum);*/
@@ -77,7 +82,7 @@ class RecetaController extends AbstractController
         $json = ['id' => $recetum->getId(),
                 'titulo' => $recetum->getTitulo(),
                 'ingredientes' => $jsonIngredientes,
-                'notas' => $recetum->getNotas(),
+                'notas' => $sanitizer->sanitize($recetum->getNotas() ?? ''),
         ];
         //dd ($this->json($json));
         return $this->json($json);

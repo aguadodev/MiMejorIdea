@@ -35,6 +35,19 @@ class ViajeRepository extends ServiceEntityRepository
         ;
     }
 
+    /**
+     * Indica si la localización es origen o destino de algún viaje.
+     */
+    public function usaLocalizacion(\App\Entity\Location $location): bool
+    {
+        return (int) $this->createQueryBuilder('v')
+            ->select('COUNT(v.id)')
+            ->andWhere('v.startLocation = :location OR v.endLocation = :location')
+            ->setParameter('location', $location)
+            ->getQuery()
+            ->getSingleScalarResult() > 0;
+    }
+
     //    /**
     //     * @return Viaje[] Returns an array of Viaje objects
     //     */
