@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+{#
+    VISTA DE ATRIL
+    Página independiente (sin menú de la aplicación) que reparte la adaptación
+    en hojas A4 reales. Lo que se ve en pantalla es exactamente lo que se imprime.
+
+    - El contenido se agrupa en "unidades" que no se parten: cada sección
+      (título + sus bloques) y cada estrofa (bloques de un <pre> separados por
+      una línea en blanco). Sólo si una unidad no cabe en una columna entera
+      se divide.
+    - En modo automático se busca la letra más grande con la que el tema cabe
+      en el número de páginas elegido (1 o 2), con 1 o 2 columnas, sin que las
+      líneas de acordes se corten.
+    - Los ajustes se recuerdan por tema en el navegador (localStorage).
+#}
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ tema.titulo }} · Atril</title>
+    <style>
+        @page { size: A4; margin: 0; }
+
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body {
+            background: #e9ecef;
+            font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #111;
+        }
+
+        /* ---------- barra de controles ---------- */
+        .barra {
+            position: sticky; top: 0; z-index: 10;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+            padding: 6px 12px;
+            background: #1f283e; color: #fff; font-size: 14px;
+            transition: opacity .3s;
+        }
+        .barra .grupo { display: flex; align-items: center; gap: 4px; }
+        .barra .etiqueta { opacity: .7; font-size: 12px; margin-right: 2px; }
+        .barra button, .barra a {
+            min-width: 32px; padding: 4px 8px;
+            border: 1px solid #ffffff40; border-radius: 4px;
+            background: transparent; color: #fff; font: inherit; line-height: 1.2;
+            text-decoration: none; cursor: pointer;
+        }
+        .barra button:hover, .barra a:hover { background: #ffffff20; }
+        .barra button[aria-pressed="true"] { background: #1572e8; border-color: #1572e8; }
+        .barra .dato { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+        .barra .info { margin-left: auto; opacity: .8; font-size: 12px; }
+        .fs .barra { opacity: .12; }
+        .fs .barra:hover, .fs .barra:focus-within { opacity: 1; }
+
+        /* ---------- hojas ---------- */
+        #hojas {
+            display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+            gap: 16px; padding: 16px;
+        }
+        .hoja {
+            width: 210mm; height: 297mm;
+            padding: 12mm 14mm 8mm;
+            display: flex; flex-direction: column;
+            background: #fff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .2);
+            overflow: hidden;
+        }
+        .cabecera { flex: none; border-bottom: 1.5px solid #333; padding-bottom: 2mm; margin-bottom: 4mm; }
+        .cabecera h1 { margin: 0; font-size: 20pt; line-height: 1.15; }
+        .cabecera .autor { font-size: 12pt; margin-top: 1mm; }
+        .cabecera .datos { font-size: 9.5pt; color: #444; margin-top: 1mm; }
+        .cuerpo {
+            flex: 1 1 auto; min-height: 0;
+            display: grid;
+            grid-template-columns: repeat(var(--columnas, 1), minmax(0, 1fr));
+            grid-template-rows: minmax(0, 1fr);
+            column-gap: 8mm;
+        }
+        .columna { min-width: 0; min-height: 0; overflow: hidden; }
+        .columna + .columna { border-left: .5px solid #ccc; padding-left: 4mm; margin-left: -4mm; }
+        .pie { flex: none; height: 5mm; padding-top: 1mm; font-size: 8pt; color: #777; text-align: right; }
+
+        /* ---------- contenido de la adaptación ---------- */
+        .contenido { font-size: var(--fuente, 12pt); line-height: 1.25; }
+        .contenido h1, .contenido h2, .contenido h3,
+        .contenido h4, .contenido h5, .contenido h6 {
+            font-size: 1.05em; font-weight: bold; margin: 0 0 .15em;
+            text-transform: none;
+        }
+        .contenido p { margin: 0 0 .5em; }
+        .contenido ul, .contenido ol { margin: 0 0 .5em; padding-left: 1.4em; }
+        .contenido table { border-collapse: collapse; margin: 0 0 .5em; }
+        .contenido td, .contenido th { border: 1px solid #999; padding: 0 .3em; }
+        .contenido img { max-width: 100%; height: auto; }
+        .contenido pre {
+            margin: 0 0 .7em;
+            font-family: "Courier New", Consolas, "Liberation Mono", monospace;
+            font-size: 1em; line-height: 1.2;
+            white-space: pre; overflow: hidden;
+        }
+        .contenido pre.linea { margin-bottom: 0; }
+        /* Último recurso si una línea no cabe ni con la letra más pequeña */
+        .contenido.partir-lineas pre { white-space: pre-wrap; }
+        .unidad { margin-bottom: .4em; }
+        .vacio { color: #777; font-style: italic; }
+
+        /* ---------- modo oscuro (sólo pantalla) ---------- */
+        @media screen {
+            .oscuro body, body.oscuro { background: #000; }
+            .oscuro .hoja { background: #121212; color: #eee; box-shadow: none; outline: 1px solid #333; }
+            .oscuro .cabecera { border-color: #888; }
+            .oscuro .cabecera .datos, .oscuro .pie { color: #aaa; }
+            .oscuro .columna + .columna { border-color: #444; }
+        }
+
+        /* ---------- impresión ---------- */
+        @media print {
+            body { background: #fff; }
+            .barra { display: none !important; }
+            #hojas { display: block; padding: 0; zoom: 1 !important; }
+            .hoja { box-shadow: none; outline: 0; break-after: page; }
+            .hoja:last-child { break-after: auto; }
+        }
+    </style>
+</head>
+<body>
+    <div class="barra" role="toolbar" aria-label="Controles del atril">
+        <div class="grupo">
+            <a href="{{ path('app_tema_show', {id: tema.id}) }}" title="Volver a la ficha">← Ficha</a>
+        </div>
+        <div class="grupo">
+            <span class="etiqueta">Ajustar a</span>
+            <button type="button" data-paginas="1" title="Letra automática para que quepa en 1 página">1 pág.</button>
+            <button type="button" data-paginas="2" title="Letra automática para que quepa en 2 páginas">2 pág.</button>
+        </div>
+        <div class="grupo">
+            <span class="etiqueta">Letra</span>
+            <button type="button" data-fuente="-1" title="Reducir letra (tecla −)">A−</button>
+            <span class="dato" id="dato-fuente">—</span>
+            <button type="button" data-fuente="1" title="Aumentar letra (tecla +)">A+</button>
+        </div>
+        <div class="grupo">
+            <span class="etiqueta">Columnas</span>
+            <button type="button" data-columnas="auto" title="Elegir automáticamente">Auto</button>
+            <button type="button" data-columnas="1">1</button>
+            <button type="button" data-columnas="2">2</button>
+        </div>
+        <div class="grupo">
+            <span class="etiqueta">Ver</span>
+            <button type="button" data-zoom="ancho" title="Ajustar al ancho de la ventana">Ancho</button>
+            <button type="button" data-zoom="pagina" title="Ver páginas completas">Página</button>
+            <button type="button" id="btn-oscuro" title="Fondo oscuro (sólo en pantalla)">◐</button>
+            <button type="button" id="btn-completa" title="Pantalla completa (tecla F)">⛶</button>
+        </div>
+        <div class="grupo">
+            <span class="etiqueta">Desplazar</span>
+            <button type="button" data-velocidad="-1" title="Más lento">−</button>
+            <button type="button" id="btn-desplazar" title="Desplazamiento automático (barra espaciadora)">▶</button>
+            <button type="button" data-velocidad="1" title="Más rápido">+</button>
+        </div>
+        <div class="grupo">
+            <button type="button" onclick="window.print()" title="Imprimir">🖨 Imprimir</button>
+        </div>
+        <span class="info" id="info"></span>
+    </div>
+
+    <main id="hojas" aria-live="polite"></main>
+
+    {# Cabecera de la primera hoja #}
+    <template id="plantilla-cabecera">
+        <header class="cabecera">
+            <h1>{{ tema.titulo }}</h1>
+            {% if tema.autor or tema.anio %}
+                <div class="autor">{{ tema.autor }}{% if tema.anio %} ({{ tema.anio }}){% endif %}</div>
+            {% endif %}
+            {% set datos = [] %}
+            {% if tema.tonalidad %}{% set datos = datos|merge(['Tono: ' ~ tema.tonalidad]) %}{% endif %}
+            {% if tema.cejilla %}{% set datos = datos|merge(['Cejilla: traste ' ~ tema.cejilla]) %}{% endif %}
+            {% if tema.tempo %}{% set datos = datos|merge([tema.tempo ~ ' bpm']) %}{% endif %}
+            {% if datos %}<div class="datos">{{ datos|join(' · ') }}</div>{% endif %}
+        </header>
+    </template>
+
+    {# Adaptación saneada (lista blanca), que el script reparte en hojas #}
+    <template id="plantilla-contenido">
+        {%- if tema.adaptacion -%}
+            {{ tema.adaptacion|sanitize_html('app.tema_sanitizer') }}
+        {%- else -%}
+            <p class="vacio">Este tema todavía no tiene adaptación.</p>
+        {%- endif -%}
+    </template>
+
+    <script>
+    (() => {
+        'use strict';
+
+        const TITULO = {{ tema.titulo|json_encode|raw }};
+        const CLAVE = 'atril:' + {{ tema.id }};
+        const FUENTE_MAX = 18, FUENTE_MIN = 8, PASO = 0.5;
+
+        const hojasEl = document.getElementById('hojas');
+        const cabecera = document.getElementById('plantilla-cabecera').content;
+        const unidades = prepararUnidades(document.getElementById('plantilla-contenido').content);
+
+        const conf = Object.assign(
+            { paginas: 1, fuente: 'auto', columnas: 'auto', zoom: 'pagina', oscuro: false, velocidad: 30 },
+            leerConf()
+        );
+        let resultado = { fuente: 12, columnas: 1, paginas: 1 };
+
+        // =====================================================================
+        // Preparación: el contenido se divide en unidades que no se parten
+        // =====================================================================
+
+        function esTitulo(el) {
+            if (/^H[1-6]$/.test(el.tagName)) {
+                return true;
+            }
+            // Párrafos cortos usados como título: "Estribillo:", "[Intro]" o todo en negrita
+            if (el.tagName !== 'P') {
+                return false;
+            }
+            const texto = el.textContent.trim();
+            if (!texto || texto.length > 40) {
+                return false;
+            }
+            const negrita = el.querySelector('strong, b');
+            return /:$/.test(texto) || /^\[.*\]$/.test(texto)
+                || (negrita !== null && negrita.textContent.trim() === texto);
+        }
+
+        // Líneas de un <pre> como listas de nodos (sin pasar por innerHTML)
+        function lineasDe(pre) {
+            const lineas = [[]];
+            for (const nodo of pre.childNodes) {
+                if (nodo.nodeType === Node.TEXT_NODE) {
+                    nodo.textContent.split('\n').forEach((trozo, i) => {
+                        if (i > 0) lineas.push([]);
+                        if (trozo) lineas[lineas.length - 1].push(document.createTextNode(trozo));
+                    });
+                } else if (nodo.nodeName === 'BR') {
+                    lineas.push([]);
+                } else {
+                    lineas[lineas.length - 1].push(nodo.cloneNode(true));
+                }
+            }
+            return lineas;
+        }
+
+        function preCon(lineas, clase) {
+            const pre = document.createElement('pre');
+            if (clase) pre.className = clase;
+            lineas.forEach((linea, i) => {
+                if (i > 0) pre.append('\n');
+                linea.forEach((nodo) => pre.append(nodo.cloneNode(true)));
+            });
+            return pre;
+        }
+
+        function lineaVacia(linea) {
+            return linea.every((n) => !n.textContent.trim());
+        }
+
+        // Un <pre> con líneas en blanco se separa en estrofas (una por bloque)
+        function estrofas(pre) {
+            const grupos = [[]];
+            for (const linea of lineasDe(pre)) {
+                if (lineaVacia(linea)) {
+                    if (grupos[grupos.length - 1].length) grupos.push([]);
+                } else {
+                    grupos[grupos.length - 1].push(linea);
+                }
+            }
+            return grupos.filter((g) => g.length).map((g) => preCon(g));
+        }
+
+        function prepararUnidades(fragmento) {
+            // Bloques de primer nivel (el texto suelto se envuelve en un párrafo)
+            const bloques = [];
+            for (const nodo of fragmento.childNodes) {
+                if (nodo.nodeType === Node.ELEMENT_NODE) {
+                    if (nodo.tagName === 'PRE') {
+                        bloques.push(...estrofas(nodo));
+                    } else {
+                        bloques.push(nodo.cloneNode(true));
+                    }
+                } else if (nodo.nodeType === Node.TEXT_NODE && nodo.textContent.trim()) {
+                    const p = document.createElement('p');
+                    p.textContent = nodo.textContent.trim();
+                    bloques.push(p);
+                }
+            }
+
+            // Sección = título + bloques hasta el siguiente título
+            const resultado = [];
+            let seccion = null;
+            for (const bloque of bloques) {
+                if (esTitulo(bloque)) {
+                    seccion = crearUnidad([bloque]);
+                    resultado.push(seccion);
+                } else if (seccion) {
+                    seccion.append(bloque);
+                } else {
+                    resultado.push(crearUnidad([bloque]));
+                }
+            }
+            return resultado;
+        }
+
+        function crearUnidad(nodos) {
+            const div = document.createElement('div');
+            div.className = 'unidad';
+            div.append(...nodos);
+            return div;
+        }
+
+        // Divide una unidad que no cabe en una columna entera
+        function dividir(unidad) {
+            const hijos = [...unidad.children];
+            if (hijos.length > 1) {
+                // El título no se queda solo al final de una columna
+                const partes = esTitulo(hijos[0])
+                    ? [crearUnidad([hijos[0], hijos[1]]), ...hijos.slice(2).map((h) => crearUnidad([h]))]
+                    : hijos.map((h) => crearUnidad([h]));
+                return partes.length > 1 ? partes : dividirPre(partes[0]);
+            }
+            return dividirPre(unidad);
+        }
+
+        // Último recurso: un <pre> enorme se reparte línea a línea
+        function dividirPre(unidad) {
+            const hijos = [...unidad.children];
+            const pre = hijos[hijos.length - 1];
+            if (!pre || pre.tagName !== 'PRE') {
+                return [unidad];
+            }
+            const lineas = lineasDe(pre);
+            if (lineas.length < 2) {
+                return [unidad];
+            }
+            const partes = lineas.map((l) => crearUnidad([preCon([l], 'linea')]));
+            // Conserva el título (si lo había) pegado a la primera línea
+            partes[0].prepend(...hijos.slice(0, -1));
+            partes[partes.length - 1].querySelector('pre').classList.remove('linea');
+            return partes;
+        }
+
+        // =====================================================================
+        // Maquetación en hojas
+        // =====================================================================
+
+        function maquetar(fuente, columnas) {
+            hojasEl.replaceChildren();
+            hojasEl.style.zoom = 1;
+            let cuerpo = null, columna = null, paginas = 0, forzado = false;
+
+            const nuevaPagina = () => {
+                const hoja = document.createElement('section');
+                hoja.className = 'hoja';
+                if (paginas === 0) {
+                    hoja.append(cabecera.cloneNode(true));
+                }
+                cuerpo = document.createElement('div');
+                cuerpo.className = 'cuerpo contenido' + (partirLineas ? ' partir-lineas' : '');
+                cuerpo.style.setProperty('--columnas', columnas);
+                cuerpo.style.setProperty('--fuente', fuente + 'pt');
+                const pie = document.createElement('footer');
+                pie.className = 'pie';
+                hoja.append(cuerpo, pie);
+                hojasEl.append(hoja);
+                paginas++;
+            };
+
+            const nuevaColumna = () => {
+                if (!cuerpo || cuerpo.children.length >= columnas) {
+                    nuevaPagina();
+                }
+                columna = document.createElement('div');
+                columna.className = 'columna';
+                cuerpo.append(columna);
+            };
+
+            const desborda = () => columna.scrollHeight > columna.clientHeight + 1;
+
+            const intentar = (unidad) => {
+                columna.append(unidad);
+                if (!desborda()) return true;
+                unidad.remove();
+                return false;
+            };
+
+            const colocar = (unidad) => {
+                if (intentar(unidad)) return;
+                // No cabe en lo que queda: a una columna nueva
+                if (columna.childElementCount > 0) {
+                    nuevaColumna();
+                    if (intentar(unidad)) return;
+                }
+                // No cabe ni en una columna vacía: se divide
+                const partes = dividir(unidad);
+                if (partes.length > 1) {
+                    partes.forEach(colocar);
+                    return;
+                }
+                columna.append(unidad);   // indivisible (p. ej. una imagen enorme)
+                forzado = true;
+                nuevaColumna();
+            };
+
+            nuevaColumna();
+            unidades.forEach((u) => colocar(u.cloneNode(true)));
+
+            // Columnas vacías al final (p. ej. tras un bloque forzado)
+            hojasEl.querySelectorAll('.columna:empty').forEach((c) => {
+                if (c.parentElement.children.length > 1) c.remove();
+            });
+            hojasEl.querySelectorAll('.hoja').forEach((h) => {
+                if (!h.querySelector('.columna:not(:empty)') && hojasEl.children.length > 1) {
+                    h.remove();
+                }
+            });
+            paginas = hojasEl.children.length;
+
+            const lineasCortadas = [...hojasEl.querySelectorAll('pre')]
+                .some((pre) => pre.scrollWidth > pre.clientWidth + 1);
+
+            return { fuente, columnas, paginas, forzado, lineasCortadas };
+        }
+
+        // Letra más grande con la que el tema cabe en las páginas pedidas
+        function ajustar() {
+            const opciones = conf.columnas === 'auto' ? [1, 2] : [conf.columnas];
+            const buscar = (maxPaginas) => {
+                let mejor = null;
+                for (const columnas of opciones) {
+                    for (let f = FUENTE_MAX; f >= FUENTE_MIN; f -= PASO) {
+                        const r = maquetar(f, columnas);
+                        if (r.paginas <= maxPaginas && !r.forzado && !r.lineasCortadas) {
+                            // Dos columnas sólo si permiten una letra claramente mayor
+                            if (!mejor || f >= mejor.fuente + (columnas > mejor.columnas ? 1 : PASO)) {
+                                mejor = r;
+                            }
+                            break;
+                        }
+                    }
+                }
+                return mejor;
+            };
+
+            // 1) En las páginas pedidas sin partir líneas; 2) partiendo las líneas
+            // largas; 3) si ni así cabe, en las menos páginas posibles con la
+            // letra más grande que lo permita.
+            for (let paginas = conf.paginas; paginas <= conf.paginas + 8; paginas++) {
+                for (const partir of [false, true]) {
+                    contenido(partir);
+                    const mejor = buscar(paginas);
+                    if (mejor) {
+                        return maquetar(mejor.fuente, mejor.columnas);
+                    }
+                }
+            }
+            contenido(true);
+            return maquetar(FUENTE_MIN, Math.max(...opciones));
+        }
+
+        // Letra y columnas elegidas a mano
+        function maquetarManual() {
+            const columnas = conf.columnas === 'auto' ? resultado.columnas : conf.columnas;
+            contenido(false);
+            let r = maquetar(conf.fuente, columnas);
+            if (r.lineasCortadas) {
+                contenido(true);
+                r = maquetar(conf.fuente, columnas);
+            }
+            return r;
+        }
+
+        // Si está activo, las líneas de los <pre> que no caben se parten
+        let partirLineas = false;
+        function contenido(partir) {
+            partirLineas = partir;
+        }
+
+        // =====================================================================
+        // Presentación
+        // =====================================================================
+
+        function render() {
+            resultado = conf.fuente === 'auto' ? ajustar() : maquetarManual();
+
+            const total = hojasEl.children.length;
+            hojasEl.querySelectorAll('.pie').forEach((pie, i) => {
+                pie.textContent = total > 1 ? `${TITULO} · ${i + 1}/${total}` : '';
+            });
+
+            document.getElementById('dato-fuente').textContent = formatoFuente(resultado.fuente);
+            document.getElementById('info').textContent =
+                `${total} ${total === 1 ? 'página' : 'páginas'} · ${resultado.columnas} ${resultado.columnas === 1 ? 'columna' : 'columnas'}`
+                + (conf.fuente !== 'auto' ? ' · letra manual'
+                    : total > conf.paginas ? ` · no cabe en ${conf.paginas} ${conf.paginas === 1 ? 'página' : 'páginas'}` : '');
+            marcarBotones();
+            aplicarZoom();
+            guardarConf();
+        }
+
+        const formatoFuente = (f) => (Number.isInteger(f) ? f : f.toFixed(1)) + ' pt';
+
+        function aplicarZoom() {
+            const hoja = hojasEl.firstElementChild;
+            if (!hoja) return;
+            hojasEl.style.zoom = 1;
+            const ancho = hoja.offsetWidth, alto = hoja.offsetHeight;
+            const barra = document.querySelector('.barra');
+            const libreAncho = window.innerWidth - 32;
+            const libreAlto = window.innerHeight - (document.fullscreenElement ? 0 : barra.offsetHeight) - 32;
+            let zoom;
+            if (conf.zoom === 'pagina') {
+                // En pantallas apaisadas se ven 2 hojas una al lado de la otra
+                const porFila = hojasEl.children.length > 1 && window.innerWidth > window.innerHeight ? 2 : 1;
+                zoom = Math.min(libreAlto / alto, (libreAncho - 16 * (porFila - 1)) / (ancho * porFila));
+            } else {
+                zoom = Math.min(libreAncho / ancho, 2);
+            }
+            hojasEl.style.zoom = Math.max(zoom, 0.2).toFixed(3);
+        }
+
+        function marcarBotones() {
+            const pulsado = (sel, activo) => document.querySelectorAll(sel).forEach((b) => b.setAttribute('aria-pressed', activo(b)));
+            pulsado('[data-paginas]', (b) => conf.fuente === 'auto' && Number(b.dataset.paginas) === conf.paginas);
+            pulsado('[data-columnas]', (b) => String(conf.columnas) === b.dataset.columnas);
+            pulsado('[data-zoom]', (b) => b.dataset.zoom === conf.zoom);
+            document.getElementById('btn-oscuro').setAttribute('aria-pressed', conf.oscuro);
+            document.body.classList.toggle('oscuro', conf.oscuro);
+        }
+
+        // =====================================================================
+        // Controles
+        // =====================================================================
+
+        document.querySelectorAll('[data-paginas]').forEach((b) => b.addEventListener('click', () => {
+            conf.paginas = Number(b.dataset.paginas);
+            conf.fuente = 'auto';
+            render();
+        }));
+
+        const cambiarFuente = (delta) => {
+            const actual = conf.fuente === 'auto' ? resultado.fuente : conf.fuente;
+            if (conf.columnas === 'auto') conf.columnas = resultado.columnas;
+            conf.fuente = Math.min(FUENTE_MAX + 10, Math.max(FUENTE_MIN - 2, actual + delta * PASO));
+            render();
+        };
+        document.querySelectorAll('[data-fuente]').forEach((b) => b.addEventListener('click', () => cambiarFuente(Number(b.dataset.fuente))));
+
+        document.querySelectorAll('[data-columnas]').forEach((b) => b.addEventListener('click', () => {
+            conf.columnas = b.dataset.columnas === 'auto' ? 'auto' : Number(b.dataset.columnas);
+            render();
+        }));
+
+        document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => {
+            conf.zoom = b.dataset.zoom;
+            marcarBotones();
+            aplicarZoom();
+            guardarConf();
+        }));
+
+        document.getElementById('btn-oscuro').addEventListener('click', () => {
+            conf.oscuro = !conf.oscuro;
+            marcarBotones();
+            guardarConf();
+        });
+
+        const pantallaCompleta = () => {
+            if (document.fullscreenElement) {
+                document.exitFullscreen();
+            } else {
+                document.documentElement.requestFullscreen?.();
+            }
+        };
+        document.getElementById('btn-completa').addEventListener('click', pantallaCompleta);
+        document.addEventListener('fullscreenchange', () => {
+            document.body.classList.toggle('fs', !!document.fullscreenElement);
+            aplicarZoom();
+        });
+
+        let temporizador;
+        window.addEventListener('resize', () => {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(aplicarZoom, 150);
+        });
+
+        // ---- desplazamiento automático ----
+        let desplazando = false, ultimo = 0, acumulado = 0;
+        const btnDesplazar = document.getElementById('btn-desplazar');
+        const paso = (t) => {
+            if (!desplazando) return;
+            if (ultimo) {
+                acumulado += conf.velocidad * (t - ultimo) / 1000;
+                const px = Math.floor(acumulado);
+                if (px > 0) {
+                    window.scrollBy(0, px);
+                    acumulado -= px;
+                }
+                if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1) {
+                    alternarDesplazamiento(false);
+                    return;
+                }
+            }
+            ultimo = t;
+            requestAnimationFrame(paso);
+        };
+        function alternarDesplazamiento(activar = !desplazando) {
+            desplazando = activar;
+            ultimo = 0;
+            btnDesplazar.textContent = desplazando ? '⏸' : '▶';
+            btnDesplazar.setAttribute('aria-pressed', desplazando);
+            if (desplazando) requestAnimationFrame(paso);
+        }
+        btnDesplazar.addEventListener('click', () => alternarDesplazamiento());
+        document.querySelectorAll('[data-velocidad]').forEach((b) => b.addEventListener('click', () => {
+            conf.velocidad = Math.min(200, Math.max(5, conf.velocidad + Number(b.dataset.velocidad) * 5));
+            btnDesplazar.title = `Desplazamiento automático: ${conf.velocidad} px/s (barra espaciadora)`;
+            guardarConf();
+        }));
+
+        // ---- pasar de hoja (también con pedales Bluetooth, que envían AvPág/flechas) ----
+        function irAHoja(direccion) {
+            const hojas = [...hojasEl.children];
+            const tope = document.querySelector('.barra').offsetHeight;
+            const posiciones = hojas.map((h) => h.getBoundingClientRect().top - tope);
+            const destino = direccion > 0
+                ? posiciones.find((p) => p > 5)
+                : [...posiciones].reverse().find((p) => p < -5);
+            if (destino !== undefined) {
+                window.scrollBy({ top: destino, behavior: 'smooth' });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            switch (e.key) {
+                case ' ': alternarDesplazamiento(); break;
+                case '+': cambiarFuente(1); break;
+                case '-': cambiarFuente(-1); break;
+                case 'f': case 'F': pantallaCompleta(); break;
+                case 'PageDown': case 'ArrowRight': irAHoja(1); break;
+                case 'PageUp': case 'ArrowLeft': irAHoja(-1); break;
+                default: return;
+            }
+            e.preventDefault();
+        });
+
+        // ---- que la pantalla no se apague mientras se toca ----
+        let bloqueo = null;
+        const mantenerPantalla = async () => {
+            try {
+                if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+                    bloqueo = await navigator.wakeLock.request('screen');
+                }
+            } catch (e) { /* no disponible: sin importancia */ }
+        };
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') mantenerPantalla();
+        });
+
+        // Al imprimir, las hojas a tamaño real
+        window.addEventListener('beforeprint', () => { hojasEl.style.zoom = 1; });
+        window.addEventListener('afterprint', aplicarZoom);
+
+        // ---- preferencias por tema ----
+        function leerConf() {
+            try {
+                return JSON.parse(localStorage.getItem(CLAVE)) || {};
+            } catch (e) {
+                return {};
+            }
+        }
+        function guardarConf() {
+            try {
+                localStorage.setItem(CLAVE, JSON.stringify(conf));
+            } catch (e) { /* almacenamiento no disponible */ }
+        }
+
+        // Espera a las fuentes para medir con la tipografía definitiva
+        (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+            render();
+            mantenerPantalla();
+        });
+    })();
+    </script>
+</body>
+</html>

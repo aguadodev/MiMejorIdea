@@ -107,6 +107,54 @@ final class TemaControllerTest extends DatabaseWebTestCase
         self::assertSelectorTextContains('.tema-notas', 'Nota muy personal');
     }
 
+    // ---------------------------------------------------------------- atril
+
+    public function testAtrilMuestraSoloCabeceraYAdaptacion(): void
+    {
+        $autor = $this->crearUsuario('autor@example.test');
+        $tema = $this->crearTema($autor, 'Wonderwall', autor: 'Oasis', tonalidad: 'F#m');
+        $tema->setAnio(1995)->setCejilla(2)->setTempo(87)
+            ->setAdaptacion('<h4>Intro</h4><pre>Em7  G  Dsus4  A7sus4</pre><script>alert(1)</script>')
+            ->setNotas('<p>Nota muy personal</p>');
+        $this->em->flush();
+        $this->client->loginUser($autor);
+
+        // Enlazado desde la ficha
+        $crawler = $this->client->request('GET', '/tema/' . $tema->getId());
+        $url = '/tema/' . $tema->getId() . '/atril';
+        self::assertCount(1, $crawler->filter('a[href="' . $url . '"]'));
+
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.sidebar');
+
+        $cabecera = $crawler->filter('#plantilla-cabecera')->html();
+        self::assertStringContainsString('Wonderwall', $cabecera);
+        self::assertStringContainsString('Oasis (1995)', $cabecera);
+        self::assertStringContainsString('Tono: F#m · Cejilla: traste 2 · 87 bpm', $cabecera);
+
+        $contenido = $crawler->filter('#plantilla-contenido')->html();
+        self::assertStringContainsString('<pre>Em7  G  Dsus4  A7sus4</pre>', $contenido);
+        self::assertStringNotContainsString('<script', $contenido);
+        self::assertStringNotContainsString('Nota muy personal', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testAtrilRespetaLaVisibilidad(): void
+    {
+        $autor = $this->crearUsuario('autor@example.test');
+        $publico = $this->crearTema($autor, 'Público', TemaVisibilidad::PUBLICO);
+        $privado = $this->crearTema($autor, 'Privado');
+
+        $this->client->request('GET', '/tema/' . $publico->getId() . '/atril');
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/tema/' . $privado->getId() . '/atril');
+        self::assertResponseRedirects('/login');
+
+        $this->client->loginUser($this->crearUsuario('otro@example.test'));
+        $this->client->request('GET', '/tema/' . $privado->getId() . '/atril');
+        self::assertResponseStatusCodeSame(403);
+    }
+
     // ---------------------------------------------------------------- CRUD
 
     public function testCrearTemaConEnlacesYEtiquetas(): void

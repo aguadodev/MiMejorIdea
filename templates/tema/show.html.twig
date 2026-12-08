@@ -43,7 +43,7 @@
             </div>
         </div>
         <div class="no-print d-flex gap-2">
-            <button type="button" class="btn btn-outline-secondary" onclick="window.print()" title="Imprimir"><i class="fas fa-print"></i></button>
+            <a href="{{ path('app_tema_atril', {id: tema.id}) }}" class="btn btn-success" title="Vista para tocar o imprimir"><i class="fas fa-music"></i> Atril</a>
             {% if is_granted('TEMA_EDIT', tema) %}
                 <a href="{{ path('app_tema_edit', {id: tema.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Editar</a>
             {% endif %}

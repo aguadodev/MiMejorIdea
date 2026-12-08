@@ -94,6 +94,19 @@ final class TemaController extends AbstractController
         ]);
     }
 
+    /**
+     * Vista de atril: sólo la adaptación, maquetada en hojas A4 que se ajustan
+     * a 1 o 2 páginas. Sirve para imprimir y para tocar frente a la pantalla.
+     */
+    #[Route('/{id}/atril', name: 'app_tema_atril', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[IsGranted(TemaVoter::VIEW, subject: 'tema')]
+    public function atril(Tema $tema): Response
+    {
+        return $this->render('tema/atril.html.twig', [
+            'tema' => $tema,
+        ]);
+    }
+
     #[Route('/{id}/edit', name: 'app_tema_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     #[IsGranted(TemaVoter::EDIT, subject: 'tema')]
     public function edit(Request $request, Tema $tema, TemaRepository $temaRepository): Response

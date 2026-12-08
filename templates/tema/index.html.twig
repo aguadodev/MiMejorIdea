@@ -94,6 +94,7 @@
                     </td>
                     <td class="small text-nowrap">{{ tema.updatedAt|date('d/m/Y') }}</td>
                     <td class="text-nowrap">
+                        <a href="{{ path('app_tema_atril', {id: tema.id}) }}" class="btn btn-sm btn-outline-success" title="Atril"><i class="fas fa-music"></i></a>
                         {% if is_granted('TEMA_EDIT', tema) %}
                             <a href="{{ path('app_tema_edit', {id: tema.id}) }}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="fas fa-edit"></i></a>
                         {% endif %}
