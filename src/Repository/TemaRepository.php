@@ -26,6 +26,7 @@ class TemaRepository extends ServiceEntityRepository
     public const ORDENES = [
         'titulo' => 't.titulo',
         'autor' => 't.autor',
+        'anio' => 't.anio',
         'tonalidad' => 't.tonalidad',
         'dificultad' => 't.dificultad',
         'estado' => 't.estado',
@@ -107,12 +108,12 @@ class TemaRepository extends ServiceEntityRepository
                 $qb->andWhere('t.propietario = :user');
                 break;
             case self::AMBITO_COMPARTIDOS:
-                $qb->andWhere('t.propietario != :user AND t.visibilidad = :compartido')
-                    ->setParameter('compartido', TemaVisibilidad::COMPARTIDO->value);
+                $qb->andWhere('t.propietario != :user AND t.visibilidad IN (:compartido)')
+                    ->setParameter('compartido', TemaVisibilidad::visiblesParaRegistrados());
                 break;
             default:
-                $qb->andWhere('t.propietario = :user OR t.visibilidad = :compartido')
-                    ->setParameter('compartido', TemaVisibilidad::COMPARTIDO->value);
+                $qb->andWhere('t.propietario = :user OR t.visibilidad IN (:compartido)')
+                    ->setParameter('compartido', TemaVisibilidad::visiblesParaRegistrados());
         }
     }
 

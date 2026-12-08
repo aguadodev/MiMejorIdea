@@ -55,6 +55,58 @@ final class TemaControllerTest extends DatabaseWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testVisitanteAnonimoSoloVeTemasPublicos(): void
+    {
+        $autor = $this->crearUsuario('autor@example.test', 'autora');
+        $publico = $this->crearTema($autor, 'Público', TemaVisibilidad::PUBLICO, etiquetas: ['Rock']);
+        $publico->setAdaptacion('<pre>G D Em C</pre>');
+        $this->em->flush();
+        $registrados = $this->crearTema($autor, 'Sólo registrados', TemaVisibilidad::COMPARTIDO);
+        $privado = $this->crearTema($autor, 'Privado');
+
+        $this->client->request('GET', '/tema/' . $publico->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#tema-adaptacion', 'G D Em C');
+        // Sin enlaces al listado, que exige registro
+        self::assertSelectorNotExists('a[href^="/tema?"]');
+        self::assertSelectorNotExists('a[href="/tema"]');
+
+        foreach ([$registrados, $privado] as $tema) {
+            $this->client->request('GET', '/tema/' . $tema->getId());
+            self::assertResponseRedirects('/login');
+        }
+
+        // Un tema público tampoco se puede modificar sin ser su propietario
+        $this->client->request('GET', '/tema/' . $publico->getId() . '/edit');
+        self::assertResponseRedirects('/login');
+        $this->client->request('POST', '/tema/' . $publico->getId(), ['_token' => 'x']);
+        self::assertResponseRedirects('/login');
+    }
+
+    public function testOtrosDatosSoloLosVeElPropietario(): void
+    {
+        $autor = $this->crearUsuario('autor@example.test');
+        $tema = $this->crearTema($autor, 'Con notas', TemaVisibilidad::PUBLICO);
+        $tema->setNotas('<p>Nota muy personal</p>');
+        $this->em->flush();
+        $url = '/tema/' . $tema->getId();
+
+        // Anónimo
+        $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Nota muy personal', (string) $this->client->getResponse()->getContent());
+
+        // Otro usuario registrado
+        $this->client->loginUser($this->crearUsuario('otro@example.test'));
+        $this->client->request('GET', $url);
+        self::assertStringNotContainsString('Nota muy personal', (string) $this->client->getResponse()->getContent());
+
+        // Propietario
+        $this->client->loginUser($autor);
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('.tema-notas', 'Nota muy personal');
+    }
+
     // ---------------------------------------------------------------- CRUD
 
     public function testCrearTemaConEnlacesYEtiquetas(): void
@@ -65,6 +117,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
         $this->enviarFormulario('/tema/new', [
             'titulo' => 'Wish You Were Here',
             'autor' => 'Pink Floyd',
+            'anio' => '1975',
             'tonalidad' => 'G',
             'cejilla' => '0',
             'dificultad' => '2',
@@ -81,6 +134,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
 
         $tema = $this->buscarTema('Wish You Were Here');
         self::assertSame($user->getId(), $tema->getPropietario()->getId());
+        self::assertSame(1975, $tema->getAnio());
         self::assertSame(TemaEstado::APRENDIENDO, $tema->getEstado());
         self::assertTrue($tema->esCompartido());
         self::assertCount(2, $tema->getEnlaces());
@@ -216,12 +270,13 @@ final class TemaControllerTest extends DatabaseWebTestCase
         $otro = $this->crearUsuario('otro@example.test');
         $this->crearTema($yo, 'Mío privado');
         $this->crearTema($otro, 'Ajeno compartido', TemaVisibilidad::COMPARTIDO);
+        $this->crearTema($otro, 'Ajeno público', TemaVisibilidad::PUBLICO);
         $this->crearTema($otro, 'Ajeno privado');
         $this->client->loginUser($yo);
 
-        self::assertSame(['Ajeno compartido', 'Mío privado'], $this->titulosListado());
+        self::assertSame(['Ajeno compartido', 'Ajeno público', 'Mío privado'], $this->titulosListado());
         self::assertSame(['Mío privado'], $this->titulosListado(['ambito' => 'mios']));
-        self::assertSame(['Ajeno compartido'], $this->titulosListado(['ambito' => 'compartidos']));
+        self::assertSame(['Ajeno compartido', 'Ajeno público'], $this->titulosListado(['ambito' => 'compartidos']));
     }
 
     public function testFiltrosDelListado(): void
@@ -246,15 +301,16 @@ final class TemaControllerTest extends DatabaseWebTestCase
     public function testOrdenacionDelListado(): void
     {
         $yo = $this->crearUsuario('yo@example.test');
-        $this->crearTema($yo, 'B', dificultad: 1);
-        $this->crearTema($yo, 'A', dificultad: 3);
-        $this->crearTema($yo, 'C', dificultad: 2);
+        $this->crearTema($yo, 'B', dificultad: 1, anio: 1990);
+        $this->crearTema($yo, 'A', dificultad: 3, anio: 2005);
+        $this->crearTema($yo, 'C', dificultad: 2, anio: 1968);
         $this->client->loginUser($yo);
 
         self::assertSame(['A', 'B', 'C'], $this->titulosListado());
         self::assertSame(['C', 'B', 'A'], $this->titulosListado(['orden' => 'titulo', 'direccion' => 'desc']));
         self::assertSame(['B', 'C', 'A'], $this->titulosListado(['orden' => 'dificultad']));
         self::assertSame(['A', 'C', 'B'], $this->titulosListado(['orden' => 'dificultad', 'direccion' => 'desc']));
+        self::assertSame(['C', 'B', 'A'], $this->titulosListado(['orden' => 'anio']));
     }
 
     public function testParametrosManipuladosSeIgnoran(): void
@@ -331,6 +387,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
         ?string $autor = null,
         ?string $tonalidad = null,
         ?int $dificultad = null,
+        ?int $anio = null,
         array $etiquetas = [],
         TemaEstado $estado = TemaEstado::POR_APRENDER,
     ): Tema {
@@ -341,6 +398,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
             ->setAutor($autor)
             ->setTonalidad($tonalidad)
             ->setDificultad($dificultad)
+            ->setAnio($anio)
             ->setEstado($estado);
 
         foreach ($etiquetas as $nombre) {

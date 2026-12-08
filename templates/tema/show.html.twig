@@ -29,11 +29,16 @@
     <div class="d-flex flex-wrap align-items-start justify-content-between mb-3 gap-2">
         <div>
             <h2 class="mb-0">{{ tema.titulo }}</h2>
-            {% if tema.autor %}<div class="text-muted fs-5">{{ tema.autor }}</div>{% endif %}
+            {% if tema.autor or tema.anio %}<div class="text-muted fs-5">{{ tema.autor }}{% if tema.anio %} ({{ tema.anio }}){% endif %}</div>{% endif %}
             <div class="mt-1">
                 <span class="badge bg-{{ tema.estado.badge }}">{{ tema.estado.label }}</span>
                 {% for etiqueta in tema.etiquetas %}
-                    <a href="{{ path('app_tema_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
+                    {# El listado es sólo para usuarios registrados #}
+                    {% if app.user %}
+                        <a href="{{ path('app_tema_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
+                    {% else %}
+                        <span class="badge bg-info">{{ etiqueta.nombre }}</span>
+                    {% endif %}
                 {% endfor %}
             </div>
         </div>
@@ -72,7 +77,8 @@
                 </div>
             </div>
 
-            {% if tema.notas %}
+            {# "Otros datos" es siempre privado, aunque el tema esté compartido #}
+            {% if tema.notas and tema.esPropietario(app.user) %}
                 <div class="card">
                     <div class="card-header"><div class="card-title">Otros datos</div></div>
                     <div class="card-body tema-notas">{{ tema.notas|sanitize_html('app.tema_sanitizer') }}</div>
@@ -88,10 +94,10 @@
                         <tbody>
                             <tr><th>Tonalidad</th><td>{{ tema.tonalidad ?: '—' }}</td></tr>
                             <tr><th>Cejilla</th><td>{{ tema.cejilla ? 'Traste ' ~ tema.cejilla : 'Sin cejilla' }}</td></tr>
-                            <tr><th>Afinación</th><td>{{ tema.afinacion ?: 'Estándar' }}</td></tr>
+                            <tr><th>Año</th><td>{{ tema.anio ?: '—' }}</td></tr>
                             <tr><th>Tempo</th><td>{{ tema.tempo ? tema.tempo ~ ' bpm' : '—' }}</td></tr>
                             <tr><th>Dificultad</th><td>{{ tema.dificultad ? t.estrellas(tema.dificultad) : '—' }}</td></tr>
-                            <tr><th>Visibilidad</th><td>{{ tema.visibilidad.label }}</td></tr>
+                            <tr><th>Visibilidad</th><td><i class="{{ tema.visibilidad.icono }}"></i> {{ tema.visibilidad.label }}</td></tr>
                             <tr><th>Modificado</th><td>{{ tema.updatedAt|date('d/m/Y H:i') }}</td></tr>
                         </tbody>
                     </table>
@@ -133,7 +139,9 @@
     </div>
 
     <div class="no-print d-flex gap-2">
-        <a href="{{ path('app_tema_index') }}" class="btn btn-secondary">Volver al cancionero</a>
+        {% if app.user %}
+            <a href="{{ path('app_tema_index') }}" class="btn btn-secondary">Volver al cancionero</a>
+        {% endif %}
         {% if is_granted('TEMA_DELETE', tema) %}
             {{ include('tema/_delete_form.html.twig') }}
         {% endif %}

@@ -41,6 +41,11 @@ class Tema
     #[Assert\Length(max: 255)]
     private ?string $autor = null;
 
+    /** Año de publicación del tema. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    #[Assert\Range(min: 1000, max: 2100)]
+    private ?int $anio = null;
+
     #[ORM\Column(length: 10, nullable: true)]
     #[Assert\Choice(choices: self::TONALIDADES)]
     private ?string $tonalidad = null;
@@ -49,10 +54,6 @@ class Tema
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     #[Assert\Range(min: 0, max: 12)]
     private ?int $cejilla = null;
-
-    #[ORM\Column(length: 100, nullable: true)]
-    #[Assert\Length(max: 100)]
-    private ?string $afinacion = null;
 
     /** Tempo en pulsaciones por minuto. */
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
@@ -172,14 +173,14 @@ class Tema
         return $this;
     }
 
-    public function getAfinacion(): ?string
+    public function getAnio(): ?int
     {
-        return $this->afinacion;
+        return $this->anio;
     }
 
-    public function setAfinacion(?string $afinacion): static
+    public function setAnio(?int $anio): static
     {
-        $this->afinacion = $afinacion;
+        $this->anio = $anio;
 
         return $this;
     }
@@ -232,9 +233,16 @@ class Tema
         return $this;
     }
 
+    /** Visible para otros usuarios registrados (compartido o público). */
     public function esCompartido(): bool
     {
-        return $this->visibilidad === TemaVisibilidad::COMPARTIDO;
+        return $this->visibilidad !== TemaVisibilidad::PRIVADO;
+    }
+
+    /** Visible también para visitantes sin registrar. */
+    public function esPublico(): bool
+    {
+        return $this->visibilidad === TemaVisibilidad::PUBLICO;
     }
 
     public function getAdaptacion(): ?string

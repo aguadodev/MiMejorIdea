@@ -62,9 +62,9 @@ class TemaEtiquetaRepository extends ServiceEntityRepository
             ->select('DISTINCT e.nombre')
             ->from(Tema::class, 't')
             ->join('t.etiquetas', 'e')
-            ->where('t.propietario = :user OR t.visibilidad = :compartido')
+            ->where('t.propietario = :user OR t.visibilidad IN (:compartido)')
             ->setParameter('user', $user)
-            ->setParameter('compartido', TemaVisibilidad::COMPARTIDO->value)
+            ->setParameter('compartido', TemaVisibilidad::visiblesParaRegistrados())
             ->getQuery()
             ->getSingleColumnResult();
 

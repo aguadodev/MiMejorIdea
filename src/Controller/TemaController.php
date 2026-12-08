@@ -17,13 +17,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Cancionero: temas musicales para tocar, con adaptación propia, enlaces y
- * etiquetas. Sólo para usuarios registrados.
+ * etiquetas. Todo exige usuario registrado salvo la ficha de un tema público,
+ * que puede ver cualquiera con el enlace (lo decide TemaVoter).
  */
 #[Route('/tema')]
-#[IsGranted('ROLE_USER')]
 final class TemaController extends AbstractController
 {
     #[Route('', name: 'app_tema_index', methods: ['GET'])]
+    #[IsGranted('ROLE_USER')]
     public function index(
         Request $request,
         TemaRepository $temaRepository,
@@ -62,6 +63,7 @@ final class TemaController extends AbstractController
     }
 
     #[Route('/new', name: 'app_tema_new', methods: ['GET', 'POST'])]
+    #[IsGranted('ROLE_USER')]
     public function new(Request $request, TemaRepository $temaRepository): Response
     {
         $user = $this->getUsuario();

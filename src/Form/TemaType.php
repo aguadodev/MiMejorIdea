@@ -50,6 +50,11 @@ class TemaType extends AbstractType
                 'label' => 'Autor original / intérprete',
                 'required' => false,
             ])
+            ->add('anio', IntegerType::class, [
+                'label' => 'Año',
+                'required' => false,
+                'attr' => ['min' => 1000, 'max' => 2100, 'placeholder' => 'aaaa'],
+            ])
             ->add('tonalidad', ChoiceType::class, [
                 'choices' => array_combine(Tema::TONALIDADES, Tema::TONALIDADES),
                 'placeholder' => '—',
@@ -59,11 +64,6 @@ class TemaType extends AbstractType
                 'label' => 'Cejilla (traste)',
                 'required' => false,
                 'attr' => ['min' => 0, 'max' => 12],
-            ])
-            ->add('afinacion', TextType::class, [
-                'label' => 'Afinación',
-                'required' => false,
-                'attr' => ['placeholder' => 'Estándar (EADGBE), Drop D, ½ tono abajo...'],
             ])
             ->add('tempo', IntegerType::class, [
                 'label' => 'Tempo (bpm)',
@@ -84,7 +84,7 @@ class TemaType extends AbstractType
                 'class' => TemaVisibilidad::class,
                 'choice_label' => fn (TemaVisibilidad $v) => $v->label(),
                 'expanded' => true,
-                'help' => 'Los temas compartidos los pueden consultar (no modificar) el resto de usuarios registrados.',
+                'help' => 'Quién puede consultar el tema (nunca modificarlo). Con «Todos», cualquiera con el enlace de la ficha, aunque no esté registrado.',
             ])
             ->add('etiquetas', TextType::class, [
                 'required' => false,
@@ -117,6 +117,7 @@ class TemaType extends AbstractType
             ])
             ->add('notas', TextareaType::class, [
                 'label' => 'Otros datos (historia del tema, anotaciones...)',
+                'help' => 'Privado: sólo lo ves tú, aunque compartas el tema.',
                 'required' => false,
                 'sanitize_html' => true,
                 'sanitizer' => 'app.tema_sanitizer',

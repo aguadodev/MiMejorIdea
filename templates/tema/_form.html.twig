@@ -20,14 +20,14 @@
         <div class="card-body">
             <div class="row">
                 <div class="col-md-6">{{ form_row(form.titulo) }}</div>
-                <div class="col-md-6">{{ form_row(form.autor) }}</div>
+                <div class="col-8 col-md-4">{{ form_row(form.autor) }}</div>
+                <div class="col-4 col-md-2">{{ form_row(form.anio) }}</div>
             </div>
             <div class="row">
-                <div class="col-6 col-md-2">{{ form_row(form.tonalidad) }}</div>
-                <div class="col-6 col-md-2">{{ form_row(form.cejilla) }}</div>
-                <div class="col-12 col-md-4">{{ form_row(form.afinacion) }}</div>
-                <div class="col-6 col-md-2">{{ form_row(form.tempo) }}</div>
-                <div class="col-6 col-md-2">{{ form_row(form.dificultad) }}</div>
+                <div class="col-6 col-md-3">{{ form_row(form.tonalidad) }}</div>
+                <div class="col-6 col-md-3">{{ form_row(form.cejilla) }}</div>
+                <div class="col-6 col-md-3">{{ form_row(form.tempo) }}</div>
+                <div class="col-6 col-md-3">{{ form_row(form.dificultad) }}</div>
             </div>
             <div class="row">
                 <div class="col-md-4">{{ form_row(form.estado) }}</div>

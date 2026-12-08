@@ -62,6 +62,7 @@ class TemaFiltroType extends AbstractType
                 'choices' => [
                     'Título' => 'titulo',
                     'Autor' => 'autor',
+                    'Año' => 'anio',
                     'Tonalidad' => 'tonalidad',
                     'Dificultad' => 'dificultad',
                     'Estado' => 'estado',

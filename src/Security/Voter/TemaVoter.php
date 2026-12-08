@@ -11,7 +11,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 /**
  * Controla el acceso a los temas del cancionero.
  *
- * - VIEW: el propietario, o cualquier usuario autenticado si el tema está compartido.
+ * - VIEW: el propietario; cualquier usuario autenticado si el tema está
+ *   compartido o es público; y también visitantes anónimos si es público.
  * - EDIT / DELETE: sólo el propietario (las adaptaciones y notas son personales).
  *
  * @extends Voter<string, Tema>
@@ -30,12 +31,13 @@ final class TemaVoter extends Voter
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
+        /** @var Tema $subject */
         $user = $token->getUser();
         if (!$user instanceof User) {
-            return false;
+            // Visitante sin registrar: sólo puede ver los temas públicos
+            return $attribute === self::VIEW && $subject->esPublico();
         }
 
-        /** @var Tema $subject */
         $esPropietario = $subject->esPropietario($user);
 
         return match ($attribute) {

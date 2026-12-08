@@ -3,21 +3,43 @@
 namespace App\Enum;
 
 /**
- * Quién puede ver un tema además de su propietario.
+ * Quién puede ver un tema además de su propietario (siempre en sólo lectura).
  *
- * De momento "compartido" significa visible (sólo lectura) para cualquier
- * usuario registrado. Cuando existan grupos se podrá añadir un caso GRUPO.
+ * El campo "Otros datos" (notas) es siempre privado: sólo lo ve el propietario.
  */
 enum TemaVisibilidad: string
 {
     case PRIVADO = 'privado';
+    /** Visible para cualquier usuario registrado. */
     case COMPARTIDO = 'compartido';
+    /** Visible para todos, también sin registrarse (con el enlace de la ficha). */
+    case PUBLICO = 'publico';
 
     public function label(): string
     {
         return match ($this) {
             self::PRIVADO => 'Privado (sólo yo)',
-            self::COMPARTIDO => 'Compartido (usuarios registrados)',
+            self::COMPARTIDO => 'Usuarios registrados',
+            self::PUBLICO => 'Todos (también sin registrarse)',
         };
+    }
+
+    public function icono(): string
+    {
+        return match ($this) {
+            self::PRIVADO => 'fas fa-lock',
+            self::COMPARTIDO => 'fas fa-users',
+            self::PUBLICO => 'fas fa-globe',
+        };
+    }
+
+    /**
+     * Visibilidades que pueden ver los usuarios registrados que no son propietarios.
+     *
+     * @return string[]
+     */
+    public static function visiblesParaRegistrados(): array
+    {
+        return [self::COMPARTIDO->value, self::PUBLICO->value];
     }
 }
