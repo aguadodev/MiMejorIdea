@@ -2,6 +2,8 @@
 
 namespace App\Service;
 
+use App\Entity\ListaCompra;
+use App\Entity\Menu;
 use App\Entity\Receta;
 use App\Entity\Tema;
 use App\Entity\User;
@@ -78,6 +80,8 @@ final class PanelControl
     {
         return [
             'total' => $this->contar(Receta::class, 'x', 'x.user = :user', ['user' => $user]),
+            'menuSemana' => $this->em->getRepository(Menu::class)->findOneBy(['user' => $user, 'semana' => Menu::lunesDe(new \DateTimeImmutable())]),
+            'listaReciente' => $this->em->getRepository(ListaCompra::class)->findOneBy(['user' => $user], ['createdAt' => 'DESC', 'id' => 'DESC']),
             'ultimas' => $this->em->createQueryBuilder()
                 ->select('x')->from(Receta::class, 'x')
                 ->where('x.user = :user')->setParameter('user', $user)

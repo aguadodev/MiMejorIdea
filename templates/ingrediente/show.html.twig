@@ -8,7 +8,8 @@
 
     <div class="d-flex flex-wrap align-items-start justify-content-between mb-3 gap-2">
         <h2 class="mb-0"><i class="fas fa-carrot"></i> {{ ingrediente.nombre }}
-            {% if ingrediente.basico %}<span class="badge bg-secondary fs-6 align-middle" title="Se da por hecho que se tiene en casa">Básico de despensa</span>{% endif %}</h2>
+            {% if ingrediente.basico %}<span class="badge bg-secondary fs-6 align-middle" title="Se da por hecho que se tiene en casa">Básico de despensa</span>{% endif %}
+            {% if ingrediente.pasillo %}<span class="badge bg-light text-dark border fs-6 align-middle" title="Pasillo del súper">{{ ingrediente.pasillo.label }}</span>{% endif %}</h2>
         {% if esAdmin %}
             <div class="d-flex gap-2">
                 <a href="{{ path('app_ingrediente_edit', {id: ingrediente.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Editar</a>

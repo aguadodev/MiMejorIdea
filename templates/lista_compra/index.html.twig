@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Listas de la compra{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-shopping-cart"></i> Listas de la compra</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('app_menu_index') }}" class="btn btn-outline-primary"><i class="fas fa-calendar-week"></i> Menús</a>
+            <a href="{{ path('app_lista_compra_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Lista vacía</a>
+        </div>
+    </div>
+
+    {% if listas is empty %}
+        <div class="alert alert-info">
+            No tienes listas. Se crean desde un <a href="{{ path('app_menu_semana') }}">menú semanal</a> con el botón «Lista de la compra»,
+            o empieza una <a href="{{ path('app_lista_compra_new') }}">vacía</a> y añade productos a mano.
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="listas">
+                    <thead><tr><th>Lista</th><th>Pendientes</th><th>Menú</th><th>Creada</th></tr></thead>
+                    <tbody>
+                        {% for lista in listas %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('app_lista_compra_show', {id: lista.id}) }}">{{ lista.nombre }}</a>
+                                    {% if lista.compartida %}<span class="badge bg-info" title="Tiene un enlace para compartir">Compartida</span>{% endif %}
+                                </td>
+                                <td>{{ lista.pendientes }} de {{ lista.items|length }}</td>
+                                <td>{% if lista.menu %}<a href="{{ path('app_menu_show', {id: lista.menu.id}) }}">{{ lista.menu.nombre }}</a>{% else %}—{% endif %}</td>
+                                <td class="text-muted small">{{ lista.createdAt|date('d/m/Y H:i') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

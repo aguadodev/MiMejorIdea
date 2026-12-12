@@ -1,0 +1,62 @@
+{#
+    Productos agrupados por pasillo, con el botón de comprado.
+    compartida: true en la página del enlace secreto (sin borrar ni añadir).
+#}
+{% if lista.items is empty %}
+    <p class="text-muted" id="lista-vacia">La lista está vacía.</p>
+{% else %}
+    <div id="lista-items">
+        {% for pasillo, items in lista.itemsPorPasillo %}
+            <h5 class="pasillo mt-3 mb-1">{{ pasillo }}</h5>
+            <ul class="list-unstyled mb-0">
+                {% for item in items %}
+                    <li id="item-{{ item.id }}" class="item d-flex align-items-start gap-2 py-1 border-bottom {{ item.comprado ? 'comprado' }}">
+                        <form method="post" class="form-comprado"
+                              action="{{ compartida ? path('app_lista_compra_compartida_comprado', {token: lista.token, item: item.id}) : path('app_lista_compra_item_comprado', {id: lista.id, item: item.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token(compartida ? 'compartida' ~ lista.token : 'lista-item' ~ lista.id) }}">
+                            <button class="btn btn-sm btn-check-item" aria-pressed="{{ item.comprado ? 'true' : 'false' }}" title="Marcar como comprado o pendiente">
+                                <span class="vacio">☐</span><span class="hecho">☑</span>
+                            </button>
+                        </form>
+                        <div class="flex-grow-1">
+                            <span class="nombre">{{ item.nombre }}</span>
+                            {% if item.cantidad %}<strong class="cantidad text-nowrap">· {{ item.cantidad }}</strong>{% endif %}
+                            {% if item.manual %}<span class="badge bg-light text-dark border">a mano</span>{% endif %}
+                            {% if item.detalle %}<div class="small text-muted detalle">{{ item.detalle }}</div>{% endif %}
+                        </div>
+                        {% if not compartida %}
+                            <form method="post" action="{{ path('app_lista_compra_item_delete', {id: lista.id, item: item.id}) }}" class="no-print">
+                                <input type="hidden" name="_token" value="{{ csrf_token('lista-item' ~ lista.id) }}">
+                                <button class="btn btn-sm btn-link text-danger p-0" title="Quitar (p. ej. porque ya lo tienes)" aria-label="Quitar {{ item.nombre }}">&times;</button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<style>
+    .btn-check-item { padding: 0 .25rem; font-size: 1.4em; line-height: 1; color: #1572e8; border: 0; }
+    .btn-check-item .hecho, .comprado .btn-check-item .vacio { display: none; }
+    .comprado .btn-check-item .hecho { display: inline; color: #31ce36; }
+    .item.comprado .nombre, .item.comprado .cantidad { text-decoration: line-through; opacity: .5; }
+</style>
+<script>
+    // Marcar sin recargar la página; si falla, se envía el formulario normal
+    document.querySelectorAll('.form-comprado').forEach((form) => form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        try {
+            const r = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            if (!r.ok) throw new Error(r.status);
+            const li = form.closest('.item');
+            li.classList.toggle('comprado');
+            form.querySelector('button').setAttribute('aria-pressed', li.classList.contains('comprado'));
+            const pendientes = document.querySelectorAll('#lista-items .item:not(.comprado)').length;
+            document.querySelectorAll('[data-pendientes]').forEach((el) => { el.textContent = pendientes; });
+        } catch {
+            form.submit();
+        }
+    }));
+</script>

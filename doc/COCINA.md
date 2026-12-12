@@ -85,7 +85,8 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 - [x] Página «Posibles duplicados» (solo administradores): parejas con el mismo nombre salvo acentos, plurales o «de/para», erratas y nombres contenidos en otros, con enlaces para fusionar en un sentido u otro.
 - [ ] Limpiar los duplicados actuales. **Pendiente de revisión por un administrador** desde «Posibles duplicados» (ver problemas).
 - [x] «Básico de despensa» (adelantado en la fase 3; lo marca el administrador al editar el ingrediente).
-- [ ] Campos nuevos (más adelante): pasillo del súper, unidad habitual, alérgenos y temporada.
+- [x] «Pasillo del súper» (adelantado en la fase 4; lo pone el administrador al editar el ingrediente).
+- [ ] Campos nuevos (más adelante): unidad habitual, alérgenos y temporada.
 
 ### Fase 3: Buscar recetas por ingredientes
 
@@ -97,16 +98,19 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 
 ### Fase 4: Menús semanales y lista de la compra
 
-- [ ] `Menu`: propietario, lunes de inicio, comensales y notas.
-- [ ] Comidas del menú: día, momento (desayuno, almuerzo, comida, merienda o cena), receta y raciones.
-- [ ] Cuadrícula días × momentos con autocompletado de recetas; "copiar la semana anterior".
-- [ ] Lista de la compra generada:
+- [x] `Menu`: propietario, lunes de inicio, comensales y notas. Uno por usuario y semana; es privado (tampoco lo ve el administrador). `CocinaPlanVoter`.
+- [x] Comidas del menú (`MenuComida`): día, momento (desayuno, almuerzo, comida, merienda o cena), receta o texto libre («Comer fuera») y raciones (vacío = comensales). Varias por hueco.
+- [x] Cuadrícula días × momentos (`/menu/{id}`) con formulario de añadir con autocompletado de recetas (solo las que ve el usuario); el «+» de cada hueco elige su día y momento. Semana anterior y siguiente, imprimir y «Copiar la semana anterior» (sustituye las comidas).
+- [x] «Menú de la semana» (`/menu/semana`): abre el de la semana actual o lleva a crearlo. «Añadir al menú» en la ficha de cada receta.
+- [x] Lista de la compra generada (servicio `ListaCompraGenerador`):
   - Suma las cantidades de cada ingrediente según las raciones.
   - Junta unidades equivalentes (g y kg, ml y l).
   - Los ingredientes sin cantidad salen como "sin cantidad (lo usan: …)".
-  - Agrupada por pasillo, sin básicos de despensa.
-- [ ] La lista se guarda como copia: marcar comprados, añadir productos manuales, quitar lo que ya hay en casa.
-- [ ] Compartir la lista: enlace secreto, impresión o texto para WhatsApp.
+  - Agrupada por pasillo, sin básicos de despensa (se listan aparte para comprobarlos).
+- [x] La lista se guarda como copia: marcar comprados (sin recargar), añadir productos manuales, quitar lo que ya hay en casa y «Quitar lo comprado». También listas vacías, sin menú.
+- [x] Compartir la lista: enlace secreto (ver y marcar sin registrarse; se puede renovar o anular), impresión a dos columnas y texto para WhatsApp (solo lo pendiente).
+- [x] Menú lateral («Menú de la semana», «Listas de la compra») y bloque de Cocina del panel (menú de esta semana y última lista).
+- [x] Tests.
 
 ---
 
@@ -119,6 +123,8 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 | 12/12/2026 | Código común con el cancionero: `Visibilidad` (antes `TemaVisibilidad`), etiquetas (`EtiquetaInterface` y transformador genérico), `Util\YouTube` y `templates/_macros.html.twig`. |
 | 12/12/2026 | **Fase 2 (ingredientes) terminada**, salvo la limpieza de datos y los campos nuevos. Servicios `IngredienteFusionador` e `IngredienteDuplicados`; menú lateral «Cocina» con Recetas, Nueva receta e Ingredientes. Tests en `tests/Cocina/IngredienteControllerTest.php` e `IngredienteDuplicadosTest.php`; suite completa: 89 tests en verde. |
 | 12/12/2026 | **Fase 3 terminada.** «Que lleve / Sin» en el listado, página «¿Qué cocino?» (servicio `QueCocino`) y campo `Ingrediente::basico`. Migración `Version20261212160000` (copia previa en `var/backups/ingrediente-antes-fase3-20261212.sql`). Tests en `tests/Cocina/QueCocinoTest.php` y `RecetaControllerTest`; suite completa: 123 tests en verde. |
+| 12/12/2026 | **Fase 4 terminada.** Menús semanales (`Menu`, `MenuComida`), listas de la compra (`ListaCompra`, `ListaCompraItem`, servicio `ListaCompraGenerador`) y campo `Ingrediente::pasillo`. Migración `Version20261212180000`, que propone el pasillo de los 81 ingredientes (copia previa en `var/backups/ingrediente-antes-fase4-20261212.sql`). Tests en `tests/Cocina/MenuTest.php` y `ListaCompraTest.php`; suite completa: 141 tests en verde. |
+| 12/12/2026 | Análisis (sin implementar) de ingredientes opcionales y sustituibles, productos no alimenticios y habituales, y enlaces con las tiendas online de los supermercados: sección 8. |
 | 12/12/2026 | Tests: `tests/Cocina/RecetaControllerTest.php` (permisos, alta y edición con líneas, filtros, ordenación, cocina y JSON) y `RecetaXssTest` actualizado. Suite completa: 65 tests en verde. |
 
 ---
@@ -139,6 +145,8 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 - Historial de fusiones (quién, cuándo, qué), por si hay que deshacer una a mano.
 - **Mi despensa:** guardar lo que tengo en casa para no elegirlo cada vez en «¿Qué cocino?» (y descontarlo de la lista de la compra de la fase 4).
 - «¿Qué cocino?» con sustitutos (si no hay nata, leche evaporada) cuando existan sinónimos o equivalencias de ingredientes.
+- Menú: arrastrar comidas entre huecos de la cuadrícula y cambiar las raciones de una comida sin quitarla y volver a añadirla.
+- Lista de la compra: «actualizar desde el menú» conservando lo marcado y lo añadido a mano; plantillas de productos habituales («lo de cada semana»).
 
 ---
 
@@ -147,7 +155,7 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 | Fecha | Tema | Estado |
 |---|---|---|
 | 12/12/2026 | Las cantidades de las 53 recetas existentes están en texto libre en la elaboración; hay que pasarlas a mano. | Abierto |
-| 12/12/2026 | Al borrar un usuario se borran sus recetas (igual que sus temas). Cuando existan menús, habrá que decidir qué pasa con las comidas de otros usuarios que usen esas recetas. | Abierto, revisar en la fase 4 |
+| 12/12/2026 | Al borrar un usuario se borran sus recetas (igual que sus temas). Cuando existan menús, habrá que decidir qué pasa con las comidas de otros usuarios que usen esas recetas. | Resuelto en la fase 4: la comida se queda en el menú con el título de la receta, tachado y sin enlace, y no aporta ingredientes a la lista. Lo hace la clave foránea (SET NULL) y, si el motor no la aplica, `RecetaBorradaListener` |
 | 12/12/2026 | Editar y borrar una receta es del autor y de los administradores. **El administrador lo es de toda la aplicación** (`User::esAdmin()`): ve todas las recetas, también las privadas, y puede editarlas y borrarlas. Las «Notas» privadas siguen sin mostrarse en la ficha a nadie más que al autor (aunque el administrador las ve en el formulario de edición). | Decidido |
 | 12/12/2026 | La dificultad reutiliza la escala de los temas (`TemaType::DIFICULTADES`, 1 a 5 estrellas). Si las escalas divergen, moverla a un enum común. | Provisional |
 | 12/12/2026 | El listado cuenta los ingredientes de cada receta cargando sus líneas (una consulta por receta). Con 53 recetas no se nota; si crece, contar en la consulta o usar `EXTRA_LAZY`. | Abierto |
@@ -161,3 +169,95 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 | 12/12/2026 | «¿Qué cocino?» calcula en PHP cargando todas las recetas visibles con sus líneas (una consulta). Con cientos de recetas va bien; con miles, pasar el cálculo a SQL. | Provisional |
 | 12/12/2026 | En «¿Qué cocino?» un ingrediente que salga en varias líneas de la misma receta cuenta una vez. Lo que falta se lista en el orden de la receta. Las recetas sin ingredientes no salen. | Decidido |
 | 12/12/2026 | «Que lleve» admite varios ingredientes y exige todos (Y); «Sin» excluye las que lleven alguno (O). No hay «que lleve alguno de…». | Decidido |
+| 12/12/2026 | Las 53 recetas actuales no tienen cantidades ni raciones, así que sus listas de la compra salen con todo «sin cantidad». Las cantidades aparecerán según se completen las recetas (ver el primer problema de esta tabla). | Abierto |
+| 12/12/2026 | Redondeo de la lista: g y ml a enteros (y a kg o l desde 1000, con dos decimales); unidades, latas y paquetes hacia arriba (4,5 huevos → 5); el resto de unidades (cucharadas, tazas...) con dos decimales. Una cantidad sin unidad cuenta como unidades. | Decidido |
+| 12/12/2026 | Si una receta no dice para cuántas raciones es, sus cantidades se toman tal cual (sin escalar) y se avisa al generar la lista. | Decidido |
+| 12/12/2026 | Pasillos iniciales: propuesta de la migración por nombre (p. ej. huevos y levadura fresca en «Lácteos y huevos», agua en «Bebidas»). El administrador los cambia al editar cada ingrediente; los ingredientes nuevos quedan en «Otros» hasta que se les ponga pasillo. | Provisional, revisar |
+| 12/12/2026 | Una receta que deja de ser visible para el dueño del menú (su autor la hace privada) sigue en el menú con su título, sin enlace, y no aporta ingredientes a la lista; se avisa al generarla. | Decidido |
+| 12/12/2026 | Cada «Lista de la compra» crea una lista nueva: no se actualiza la anterior, para no perder lo marcado o añadido a mano. Las listas viejas se borran a mano. | Decidido |
+| 12/12/2026 | El enlace secreto de una lista permite verla y marcar o desmarcar lo comprado a cualquiera que lo tenga, sin caducidad. Se puede renovar (el anterior deja de funcionar) o anular. | Decidido |
+| 12/12/2026 | Al fusionar ingredientes, los productos de las listas guardadas pasan al que se queda; su nombre en la lista no cambia (es una copia). | Decidido |
+
+---
+
+## 8. Propuestas en estudio (sin implementar)
+
+Análisis del 12/12/2026, pendiente de decidir. Nada de esto está hecho.
+
+### 8.1. Ingredientes opcionales y sustituibles
+
+**Qué falta hoy:** cada línea de receta (`RecetaIngrediente`) es obligatoria y tiene un único ingrediente. «Perejil para decorar» o «nata (o leche evaporada)» solo pueden ir en la nota de la línea, y ni «¿Qué cocino?» ni la lista de la compra lo entienden.
+
+**Propuesta:** dos campos nuevos en `RecetaIngrediente`.
+
+- `opcional` (sí/no): la receta sale bien sin ello. En la ficha se ve atenuado y con «(opcional)».
+- `alternativaDe` (otra línea de la misma receta, o nada): la línea es un sustituto de otra. Cada alternativa es una línea completa con su cantidad y su unidad, porque no siempre se cambia uno por uno (50 g de mantequilla ≈ 40 ml de aceite). En la ficha se ve como «200 ml de nata (o 200 ml de leche evaporada)». En el formulario, un botón «o bien…» bajo la línea añade la alternativa sangrada.
+
+Descartado: una tabla global de sustitutos por ingrediente (nata ↔ leche evaporada) como única fuente. Lo que vale como sustituto depende de la receta. Una tabla global podría servir más adelante para *sugerir* alternativas (ver «sinónimos» en ideas de futuro).
+
+**Cómo afectaría a cada parte:**
+
+| Parte | Comportamiento propuesto |
+|---|---|
+| «¿Qué cocino?» | Lo opcional no cuenta como «falta», pero se avisa («sin perejil, que es opcional»). Un ingrediente con alternativas está cubierto si se tiene cualquiera de ellas. |
+| Filtro «Que lleve» | Una receta cuenta si el ingrediente aparece como principal o como alternativa. |
+| Lista de la compra (primera versión) | Entra la línea principal; las alternativas no. Lo opcional entra con el detalle «opcional, para X», para quitarlo si no se quiere. |
+| Lista de la compra (más adelante) | Al añadir la comida al menú, o al generar la lista, elegir la alternativa y si se incluyen los opcionales. Se guardaría en `MenuComida`. Con «Mi despensa», la lista elegiría sola la alternativa que ya hay en casa. |
+| Escalado por raciones | No cambia. |
+| Datos actuales | Todas las líneas quedan obligatorias y sin alternativa; no hay que migrar datos. |
+
+### 8.2. Productos no alimenticios y habituales
+
+**Qué hay hoy:** la lista admite productos «a mano» (texto libre, `ListaCompraItem::manual`), pero no recuerda nada: el papel higiénico hay que escribirlo cada vez.
+
+**Por qué no reutilizar `Ingrediente`:** es un catálogo común que gestiona el administrador y sirve para escribir recetas. Meter ahí el detergente ensuciaría el selector de las recetas, y la marca o el formato que compra cada casa es personal.
+
+**Propuesta, en dos pasos:**
+
+1. **Paso barato, sin entidades nuevas:** autocompletar el campo «Añadir producto» con los ingredientes y con lo que el usuario ya escribió a mano en sus listas anteriores. Al elegir uno, se rellenan su pasillo y su última cantidad.
+2. **Entidad `Producto` por usuario («Mis productos»):** lo que se compra de verdad, con marca y formato.
+
+   | Campo | Contenido |
+   |---|---|
+   | `user` | Dueño del producto. |
+   | `nombre` | Por ejemplo, «Leche entera Larsa 1 l» o «Papel higiénico». |
+   | `pasillo` | Pasillo del súper. |
+   | `ingrediente` | Opcional. Enlaza la leche concreta con el ingrediente «Leche». Los productos no alimenticios no tienen. |
+   | `formato` | Opcional. Cantidad y unidad por envase, por ejemplo 1 l. |
+   | `habitual` | Sí/no, con su cantidad de siempre. |
+
+   En la lista habría un botón «Añadir habituales». Mostraría los productos habituales con casillas (todos marcados) para quitar lo que esa semana no hace falta y añadir el resto de una vez. Es la idea de las «plantillas» de la sección 6.
+
+   `ListaCompraItem` tendría además `producto` (opcional), igual que ya tiene `ingrediente`.
+
+**Qué permitiría además:**
+- Al generar la lista desde el menú, el ingrediente «Leche» se mostraría como «tu» producto (Leche entera Larsa).
+- Con el formato, se pasaría la cantidad a envases: 875 ml → «1 brik».
+- Es el sitio natural para los enlaces del supermercado (8.3).
+
+Cuando existan los **grupos** (familia o casa), los productos deberían ser del grupo y no de cada persona.
+
+### 8.3. Enlazar con la tienda online del supermercado (Froiz, Gadis…)
+
+**Enlazar es fácil y no tiene riesgo:**
+- Entidad `ProductoEnlace` con `producto`, `supermercado` y `url` (la URL de la ficha del producto en esa tienda).
+- El supermercado podría ser un enum o una tabla pequeña con nombre, dominio y logo.
+- Se validaría que la URL sea del dominio de ese supermercado.
+- Un producto puede tener enlaces a varios súper, porque se compra en uno u otro según la semana.
+
+**Facilitar el pedido, por niveles:**
+
+| Nivel | Qué es | Valoración |
+|---|---|---|
+| 1. «Modo súper» en la lista | Eliges el supermercado y cada producto muestra su enlace a la ficha de esa tienda. Lo abres, lo añades al carrito allí y lo marcas como comprado aquí. Los que no tienen enlace se señalan para buscarlos y guardar el enlace la primera vez. | Recomendado. Se hace sin depender de nadie y no se rompe si la tienda cambia su web. |
+| 2. Coincidir con las listas que ya tenéis en el súper | La lista avisa de qué productos ya están en tu lista guardada de la tienda («ya está en tu lista de Gadis»). Así solo se añade a mano lo nuevo de la semana. | Útil, pero depende de marcarlo a mano: la app no puede leer esas listas. |
+| 3. Llenar el carrito automáticamente | La app añadiría los productos al carrito de la tienda. No conocemos que Froiz ni Gadis tengan una API pública (habría que comprobarlo). Sin ella habría que imitar las peticiones internas de su web con la sesión del usuario. | No recomendado en el servidor: obliga a guardar las contraseñas de la tienda, se rompe con cualquier cambio de su web y puede ir contra sus condiciones de uso. Como experimento, solo una extensión del navegador o un bookmarklet que funcione en el navegador del usuario, con su propia sesión, leyendo la lista por su enlace secreto. |
+
+**También descartado:** leer precios o fichas de las tiendas automáticamente (scraping). Si interesa el precio, se apunta a mano en el producto.
+
+### 8.4. Orden propuesto
+
+1. Autocompletar «Añadir producto» con lo ya escrito (8.2, paso 1). Pequeño y se nota enseguida.
+2. `Producto` y habituales (8.2, paso 2).
+3. Enlaces al súper y «modo súper» (8.3, niveles 1 y 2).
+4. Ingredientes opcionales y alternativas (8.1). Es independiente de lo anterior y se puede hacer en cualquier momento. Aprovecharlo del todo pide decidir cómo se eligen las alternativas en el menú.

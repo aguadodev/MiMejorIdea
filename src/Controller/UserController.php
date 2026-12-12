@@ -21,8 +21,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Reglas:
  * - El administrador no puede desactivarse, quitarse el rol ni borrarse a sí
  *   mismo: así siempre queda al menos un administrador activo.
- * - Solo se borran usuarios sin contenido (recetas, temas, viajes,
- *   solicitudes, ubicaciones). Con contenido, se desactivan.
+ * - Solo se borran usuarios sin contenido (recetas, menús, listas de la
+ *   compra, temas, viajes, solicitudes, ubicaciones). Con contenido, se desactivan.
  */
 #[IsGranted('ROLE_ADMIN')]
 #[Route('/admin/usuarios')]

@@ -20,6 +20,9 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ path('app_receta_cocina', {id: receta.id}) }}" class="btn btn-success" title="Para cocinar o imprimir"><i class="fas fa-utensils"></i> Vista de cocina</a>
+            {% if app.user %}
+                <a href="{{ path('app_menu_semana', {receta: receta.id}) }}" class="btn btn-outline-primary" title="Al menú de esta semana"><i class="fas fa-calendar-plus"></i> Añadir al menú</a>
+            {% endif %}
             {% if is_granted('RECETA_EDIT', receta) %}
                 <a href="{{ path('app_receta_edit', {id: receta.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Editar</a>
             {% endif %}

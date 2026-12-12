@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\Ingrediente;
+use App\Entity\ListaCompraItem;
 use App\Entity\RecetaIngrediente;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -33,6 +34,16 @@ final class IngredienteFusionador
                 ->update(RecetaIngrediente::class, 'l')
                 ->set('l.ingrediente', ':destino')
                 ->where('l.ingrediente = :origen')
+                ->setParameter('destino', $destino)
+                ->setParameter('origen', $origen)
+                ->getQuery()
+                ->execute();
+
+            // Las listas de la compra guardadas también pasan al que se queda
+            $this->em->createQueryBuilder()
+                ->update(ListaCompraItem::class, 'x')
+                ->set('x.ingrediente', ':destino')
+                ->where('x.ingrediente = :origen')
                 ->setParameter('destino', $destino)
                 ->setParameter('origen', $origen)
                 ->getQuery()

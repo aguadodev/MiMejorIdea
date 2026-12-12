@@ -1,0 +1,12 @@
+{#- Texto para WhatsApp u otras apps: solo lo pendiente, *negrita* al estilo de WhatsApp -#}
+*{{ lista.nombre }}*
+{% for pasillo, items in lista.itemsPorPasillo %}
+{%- set pendientes = items|filter(i => not i.comprado) %}
+{%- if pendientes is not empty %}
+
+*{{ pasillo }}*
+{% for item in pendientes %}
+- {{ item.texto }}
+{% endfor %}
+{%- endif %}
+{%- endfor %}

@@ -114,7 +114,7 @@ final class IngredienteController extends AbstractController
     #[IsGranted('ROLE_ADMIN')]
     public function edit(Request $request, Ingrediente $ingrediente, IngredienteRepository $ingredienteRepository, RecetaIngredienteRepository $lineas): Response
     {
-        $form = $this->createForm(IngredienteType::class, $ingrediente, ['con_basico' => true]);
+        $form = $this->createForm(IngredienteType::class, $ingrediente, ['administrador' => true]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

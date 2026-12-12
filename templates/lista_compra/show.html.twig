@@ -1,0 +1,123 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ lista.nombre }}{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <div>
+            <h2 class="mb-0"><i class="fas fa-shopping-cart"></i> {{ lista.nombre }}</h2>
+            <div class="text-muted">
+                <span data-pendientes>{{ lista.pendientes }}</span> pendientes de {{ lista.items|length }}
+                {% if lista.menu %}· del menú <a href="{{ path('app_menu_show', {id: lista.menu.id}) }}">{{ lista.menu.nombre }}</a>{% endif %}
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('app_lista_compra_imprimir', {id: lista.id}) }}" class="btn btn-outline-secondary" target="_blank"><i class="fas fa-print"></i> Imprimir</a>
+            <a href="{{ path('app_lista_compra_edit', {id: lista.id}) }}" class="btn btn-outline-primary"><i class="fas fa-edit"></i> Nombre</a>
+            {% if lista.comprados > 0 %}
+                <form method="post" action="{{ path('app_lista_compra_quitar_comprados', {id: lista.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('lista-item' ~ lista.id) }}">
+                    <button class="btn btn-outline-secondary" id="quitar-comprados">Quitar lo comprado ({{ lista.comprados }})</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    {% if lista.basicos %}
+                        <div class="alert alert-light border small" id="lista-basicos">
+                            <strong>Básicos de despensa</strong> que usan las recetas (no se han añadido; comprueba que tienes): {{ lista.basicos }}.
+                        </div>
+                    {% endif %}
+                    <p class="small text-muted mb-0">
+                        Toca la casilla al echarlo al carro. Quita con &times; lo que ya tienes en casa.
+                    </p>
+                    {{ include('lista_compra/_items.html.twig', {compartida: false}) }}
+                </div>
+            </div>
+
+            <div class="card" id="anadir-producto">
+                <div class="card-header"><div class="card-title">Añadir a mano</div></div>
+                <div class="card-body">
+                    {{ form_start(form, {attr: {class: 'row g-2 align-items-start', id: 'form-producto'}}) }}
+                        <div class="col-12 col-md-5">{{ form_row(form.nombre) }}</div>
+                        <div class="col-6 col-md-3">{{ form_row(form.cantidad) }}</div>
+                        <div class="col-6 col-md-4">{{ form_row(form.pasillo) }}</div>
+                        <div class="col-12"><button class="btn btn-primary"><i class="fas fa-plus"></i> Añadir</button></div>
+                    {{ form_end(form) }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            {# COMPARTIR #}
+            <div class="card" id="compartir">
+                <div class="card-header"><div class="card-title"><i class="fas fa-share-alt"></i> Compartir</div></div>
+                <div class="card-body">
+                    {% if lista.compartida %}
+                        {% set enlace = url('app_lista_compra_compartida', {token: lista.token}) %}
+                        <p class="small">Quien tenga este enlace puede ver la lista y marcar lo comprado, sin registrarse:</p>
+                        <div class="input-group mb-2">
+                            <input type="text" class="form-control form-control-sm" value="{{ enlace }}" readonly id="enlace-compartido">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-copiar="#enlace-compartido">Copiar</button>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <a href="https://wa.me/?text={{ (lista.nombre ~ ': ' ~ enlace)|url_encode }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success"><i class="fab fa-whatsapp"></i> Enviar el enlace</a>
+                            <form method="post" action="{{ path('app_lista_compra_compartir', {id: lista.id}) }}"
+                                  onsubmit="return confirm('El enlace actual dejará de funcionar. ¿Crear uno nuevo?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('compartir' ~ lista.id) }}">
+                                <button class="btn btn-sm btn-outline-secondary">Enlace nuevo</button>
+                            </form>
+                            <form method="post" action="{{ path('app_lista_compra_compartir', {id: lista.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('compartir' ~ lista.id) }}">
+                                <input type="hidden" name="accion" value="dejar">
+                                <button class="btn btn-sm btn-outline-danger">Dejar de compartir</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <p class="small">Crea un enlace secreto para que otra persona vea la lista y marque lo comprado desde su móvil, sin registrarse.</p>
+                        <form method="post" action="{{ path('app_lista_compra_compartir', {id: lista.id}) }}" class="mb-3">
+                            <input type="hidden" name="_token" value="{{ csrf_token('compartir' ~ lista.id) }}">
+                            <button class="btn btn-sm btn-primary" id="crear-enlace"><i class="fas fa-link"></i> Crear enlace</button>
+                        </form>
+                    {% endif %}
+
+                    <p class="small mb-1">O manda el texto de lo pendiente:</p>
+                    <textarea class="form-control form-control-sm mb-2" rows="6" readonly id="lista-texto">{{ texto }}</textarea>
+                    <div class="d-flex gap-2">
+                        <a href="https://wa.me/?text={{ texto|url_encode }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success" id="whatsapp-texto"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-copiar="#lista-texto">Copiar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ path('app_lista_compra_index') }}" class="btn btn-secondary">Volver a las listas</a>
+        <form method="post" action="{{ path('app_lista_compra_delete', {id: lista.id}) }}"
+              onsubmit="return confirm('¿Borrar la lista «{{ lista.nombre|e('js') }}»?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ lista.id) }}">
+            <button class="btn btn-outline-danger"><i class="fas fa-trash"></i> Borrar la lista</button>
+        </form>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.querySelectorAll('[data-copiar]').forEach((boton) => boton.addEventListener('click', async () => {
+            const campo = document.querySelector(boton.dataset.copiar);
+            try {
+                await navigator.clipboard.writeText(campo.value);
+            } catch {
+                campo.select();
+                document.execCommand('copy');
+            }
+            boton.textContent = '¡Copiado!';
+        }));
+    </script>
+{% endblock %}

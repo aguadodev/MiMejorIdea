@@ -1,0 +1,8 @@
+{{ form_start(form) }}
+    <div class="row">
+        <div class="col-md-4">{{ form_row(form.semana) }}</div>
+        <div class="col-md-3">{{ form_row(form.comensales) }}</div>
+        <div class="col-12">{{ form_row(form.notas) }}</div>
+    </div>
+    <button class="btn btn-primary">{{ boton|default('Guardar') }}</button>
+{{ form_end(form) }}

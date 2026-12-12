@@ -1,0 +1,18 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nueva lista de la compra{% endblock %}
+
+{% block body %}
+    <h2>Nueva lista de la compra</h2>
+
+    <div class="card">
+        <div class="card-body">
+            {{ form_start(form) }}
+                <div class="row"><div class="col-md-6">{{ form_row(form.nombre) }}</div></div>
+                <button class="btn btn-primary">Crear la lista</button>
+            {{ form_end(form) }}
+        </div>
+    </div>
+
+    <a href="{{ path('app_lista_compra_index') }}" class="btn btn-secondary">Volver</a>
+{% endblock %}

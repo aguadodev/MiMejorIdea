@@ -1,0 +1,141 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ menu.nombre }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        #menu-cuadricula td { min-width: 9rem; vertical-align: top; }
+        #menu-cuadricula th.dia { white-space: nowrap; }
+        #menu-cuadricula tr.hoy > * { background: #eef5ff; }
+        .comida { display: flex; align-items: flex-start; gap: .25rem; padding: .15rem 0; }
+        .comida + .comida { border-top: 1px dashed #ddd; }
+        .comida .titulo { flex: 1; }
+        .comida form { margin: 0; }
+        .comida .btn-quitar { padding: 0 .3rem; line-height: 1.2; }
+        @media print {
+            .sidebar, .main-header, footer, .no-print, .btn-quitar, .btn-anadir, .alert { display: none !important; }
+            .main-panel { width: 100% !important; float: none !important; }
+            #menu-cuadricula td { min-width: 0; }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+    {% set lunes = menu.semana %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <div>
+            <h2 class="mb-0"><i class="fas fa-calendar-week"></i> {{ menu.nombre }}</h2>
+            <div class="text-muted">{{ menu.comensales }} {{ menu.comensales == 1 ? 'comensal' : 'comensales' }}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <a href="{{ path('app_menu_semana', {fecha: lunes|date_modify('-7 days')|date('Y-m-d')}) }}" class="btn btn-outline-secondary" title="Semana anterior"><i class="fas fa-chevron-left"></i></a>
+            <a href="{{ path('app_menu_semana', {fecha: lunes|date_modify('+7 days')|date('Y-m-d')}) }}" class="btn btn-outline-secondary" title="Semana siguiente"><i class="fas fa-chevron-right"></i></a>
+            <a href="{{ path('app_menu_edit', {id: menu.id}) }}" class="btn btn-outline-primary"><i class="fas fa-edit"></i> Editar</a>
+            <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="fas fa-print"></i> Imprimir</button>
+            <form method="post" action="{{ path('app_menu_lista', {id: menu.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('lista' ~ menu.id) }}">
+                <button class="btn btn-success" id="generar-lista" {{ menu.comidas is empty ? 'disabled' }}><i class="fas fa-shopping-cart"></i> Lista de la compra</button>
+            </form>
+        </div>
+    </div>
+
+    {% if menu.notas %}<div class="alert alert-light border">{{ menu.notas|nl2br }}</div>{% endif %}
+
+    {% if listas is not empty %}
+        <p class="small no-print" id="menu-listas">
+            Listas de la compra de este menú:
+            {% for lista in listas %}
+                <a href="{{ path('app_lista_compra_show', {id: lista.id}) }}">{{ lista.createdAt|date('d/m H:i') }}</a> ({{ lista.pendientes }} pendientes){{ not loop.last ? ' · ' }}
+            {% endfor %}
+            <span class="text-muted">— Cada vez que pulsas «Lista de la compra» se crea una nueva.</span>
+        </p>
+    {% endif %}
+
+    {# AÑADIR #}
+    <div class="card no-print" id="anadir-comida">
+        <div class="card-header"><div class="card-title">Añadir al menú</div></div>
+        <div class="card-body">
+            {{ form_start(form, {attr: {class: 'row g-2 align-items-start', id: 'form-comida'}}) }}
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(form.dia) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(form.momento) }}</div>
+                <div class="col-12 col-md-6 col-lg-4">{{ form_row(form.receta) }}</div>
+                <div class="col-8 col-md-6 col-lg-2">{{ form_row(form.titulo) }}</div>
+                <div class="col-4 col-md-3 col-lg-2">{{ form_row(form.raciones) }}</div>
+                <div class="col-12">
+                    <button class="btn btn-primary"><i class="fas fa-plus"></i> Añadir</button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+
+    {# CUADRÍCULA #}
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-bordered mb-0" id="menu-cuadricula">
+                <thead>
+                    <tr>
+                        <th></th>
+                        {% for momento in momentos %}<th>{{ momento.label }}</th>{% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dia, nombre in constant('App\\Entity\\Menu::DIAS') %}
+                        {% set fecha = menu.fecha(dia) %}
+                        <tr id="dia-{{ dia }}" class="{{ fecha|date('Y-m-d') == hoy ? 'hoy' }}">
+                            <th class="dia">{{ nombre }}<br><span class="small text-muted fw-normal">{{ fecha|date('j/m') }}</span></th>
+                            {% for momento in momentos %}
+                                <td data-dia="{{ dia }}" data-momento="{{ momento.value }}">
+                                    {% for comida in menu.comidasDe(dia, momento) %}
+                                        <div class="comida">
+                                            <span class="titulo">
+                                                {% if comida.receta and is_granted('RECETA_VIEW', comida.receta) %}
+                                                    <a href="{{ path('app_receta_show', {id: comida.receta.id}) }}">{{ comida.titulo }}</a>
+                                                {% elseif comida.recetaBorrada %}
+                                                    <span class="text-muted text-decoration-line-through" title="Su autor ha borrado la receta">{{ comida.titulo }}</span>
+                                                {% else %}
+                                                    {{ comida.titulo }}
+                                                {% endif %}
+                                                {% if comida.raciones %}<span class="badge bg-light text-dark border" title="Raciones">{{ comida.raciones }}</span>{% endif %}
+                                            </span>
+                                            <form method="post" action="{{ path('app_menu_comida_delete', {id: menu.id, comida: comida.id}) }}">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('borrar-comida' ~ comida.id) }}">
+                                                <button class="btn btn-link text-danger btn-quitar" title="Quitar «{{ comida.titulo }}»" aria-label="Quitar {{ comida.titulo }}">&times;</button>
+                                            </form>
+                                        </div>
+                                    {% endfor %}
+                                    <button type="button" class="btn btn-sm btn-link btn-anadir px-0" data-dia="{{ dia }}" data-momento="{{ momento.value }}"
+                                            aria-label="Añadir el {{ nombre|lower }} en {{ momento.label|lower }}"><i class="fas fa-plus"></i></button>
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 no-print">
+        <a href="{{ path('app_menu_index') }}" class="btn btn-secondary">Volver a los menús</a>
+        <form method="post" action="{{ path('app_menu_copiar', {id: menu.id}) }}"
+              {% if menu.comidas is not empty %}onsubmit="return confirm('Se sustituirán las comidas de esta semana por las de la anterior. ¿Seguir?');"{% endif %}>
+            <input type="hidden" name="_token" value="{{ csrf_token('copiar' ~ menu.id) }}">
+            <button class="btn btn-outline-primary" id="copiar-anterior"><i class="fas fa-copy"></i> Copiar la semana anterior</button>
+        </form>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        // «+» en un hueco de la cuadrícula: elige ese día y momento en el formulario
+        document.querySelectorAll('#menu-cuadricula .btn-anadir').forEach((boton) => boton.addEventListener('click', () => {
+            const form = document.getElementById('form-comida');
+            form.querySelector('[name="menu_comida[dia]"]').value = boton.dataset.dia;
+            form.querySelector('[name="menu_comida[momento]"]').value = boton.dataset.momento;
+            document.getElementById('anadir-comida').scrollIntoView({ behavior: 'smooth' });
+            const receta = form.querySelector('[name="menu_comida[receta]"]');
+            (receta.tomselect ?? receta).focus();
+        }));
+    </script>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Editar menú{% endblock %}
+
+{% block body %}
+    <h2>Editar menú: {{ menu.nombre }}</h2>
+
+    <div class="card">
+        <div class="card-body">
+            {{ include('menu/_form.html.twig') }}
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{{ path('app_menu_show', {id: menu.id}) }}" class="btn btn-secondary">Volver al menú</a>
+        <form method="post" action="{{ path('app_menu_delete', {id: menu.id}) }}"
+              onsubmit="return confirm('¿Borrar el menú «{{ menu.nombre|e('js') }}»? Las listas de la compra que salieron de él se conservan.');">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ menu.id) }}">
+            <button class="btn btn-outline-danger"><i class="fas fa-trash"></i> Borrar el menú</button>
+        </form>
+    </div>
+{% endblock %}

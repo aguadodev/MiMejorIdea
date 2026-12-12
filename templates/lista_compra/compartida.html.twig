@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+{#
+    Lista de la compra a pantalla completa, sin menú lateral: la que se abre
+    con el enlace secreto (se puede marcar lo comprado) y la versión para
+    imprimir del propietario (imprimir: true).
+#}
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>{{ lista.nombre }}</title>
+    <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
+    <style>
+        body { font-size: 1.1rem; }
+        main { max-width: 720px; margin: 0 auto; padding: 1rem 1rem 3rem; }
+        h1 { font-size: 1.6rem; font-weight: bold; }
+        .pasillo { font-size: 1.05rem; font-weight: bold; border-bottom: 2px solid #ccc; padding-bottom: .2rem; }
+        @media print {
+            .no-print { display: none !important; }
+            body { font-size: 11pt; }
+            .item { break-inside: avoid; }
+            #lista-items { column-count: 2; column-gap: 2rem; }
+            .pasillo { break-after: avoid; }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>{{ lista.nombre }}</h1>
+    <p class="text-muted no-print"><span data-pendientes>{{ lista.pendientes }}</span> pendientes de {{ lista.items|length }}</p>
+
+    {% if imprimir %}
+        <p class="no-print">
+            <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir</button>
+            <a href="{{ path('app_lista_compra_show', {id: lista.id}) }}" class="btn btn-outline-secondary">Volver a la lista</a>
+        </p>
+    {% endif %}
+
+    {{ include('lista_compra/_items.html.twig', {compartida: not imprimir}) }}
+
+    {% if lista.basicos %}
+        <p class="small text-muted mt-3">Comprueba también los básicos: {{ lista.basicos }}.</p>
+    {% endif %}
+</main>
+{% if imprimir %}<script>window.addEventListener('load', () => window.print());</script>{% endif %}
+</body>
+</html>

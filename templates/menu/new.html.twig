@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nuevo menú{% endblock %}
+
+{% block body %}
+    <h2>Nuevo menú: {{ menu.nombre }}</h2>
+
+    <div class="card">
+        <div class="card-body">
+            {{ include('menu/_form.html.twig', {boton: 'Crear el menú'}) }}
+        </div>
+    </div>
+
+    <a href="{{ path('app_menu_index') }}" class="btn btn-secondary">Volver a los menús</a>
+{% endblock %}

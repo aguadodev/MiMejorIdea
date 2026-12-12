@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\Enum\Pasillo;
 use App\Repository\IngredienteRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -38,6 +39,10 @@ class Ingrediente
      */
     #[ORM\Column(options: ['default' => false])]
     private bool $basico = false;
+
+    /** Pasillo del súper, para agrupar la lista de la compra. Lo pone un administrador. */
+    #[ORM\Column(length: 20, nullable: true, enumType: Pasillo::class)]
+    private ?Pasillo $pasillo = null;
 
     /**
      * Líneas de receta que usan el ingrediente.
@@ -96,6 +101,18 @@ class Ingrediente
     public function setBasico(bool $basico): static
     {
         $this->basico = $basico;
+
+        return $this;
+    }
+
+    public function getPasillo(): ?Pasillo
+    {
+        return $this->pasillo;
+    }
+
+    public function setPasillo(?Pasillo $pasillo): static
+    {
+        $this->pasillo = $pasillo;
 
         return $this;
     }

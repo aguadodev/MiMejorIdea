@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Menús semanales{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-calendar-week"></i> Menús semanales</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('app_menu_semana') }}" class="btn btn-primary"><i class="fas fa-calendar-day"></i> Esta semana</a>
+            <a href="{{ path('app_menu_semana', {fecha: estaSemana|date_modify('+7 days')|date('Y-m-d')}) }}" class="btn btn-outline-primary">La semana que viene</a>
+            <a href="{{ path('app_lista_compra_index') }}" class="btn btn-outline-success"><i class="fas fa-shopping-cart"></i> Listas de la compra</a>
+        </div>
+    </div>
+
+    {% if menus is empty %}
+        <div class="alert alert-info">
+            Todavía no tienes menús. Empieza por el de <a href="{{ path('app_menu_semana') }}">esta semana</a>:
+            eliges qué recetas vais a comer cada día y después sacas la lista de la compra.
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="menus">
+                    <thead>
+                        <tr><th>Semana</th><th>Comidas</th><th>Comensales</th><th>Modificado</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for menu in menus %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('app_menu_show', {id: menu.id}) }}">{{ menu.nombre }}</a>
+                                    {% if menu.semana == estaSemana %}<span class="badge bg-primary">Esta semana</span>{% endif %}
+                                </td>
+                                <td>{{ menu.comidas|length }}</td>
+                                <td>{{ menu.comensales }}</td>
+                                <td class="text-muted small">{{ menu.updatedAt|date('d/m/Y H:i') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
