@@ -45,6 +45,16 @@ abstract class DatabaseWebTestCase extends WebTestCase
         return $user;
     }
 
+    /** Administrador de toda la aplicación */
+    protected function crearAdmin(string $email = 'admin@example.test'): User
+    {
+        $admin = $this->crearUsuario($email, 'admin');
+        $admin->setRoles(['ROLE_ADMIN']);
+        $this->em->flush();
+
+        return $admin;
+    }
+
     protected function crearLocalizacion(?User $user, string $address = 'Rúa Falsa 123, Marín'): Location
     {
         $location = new Location();

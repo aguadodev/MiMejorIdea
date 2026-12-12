@@ -1,4 +1,18 @@
 {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn">{{ button_label|default('Save') }}</button>
+    <div class="row">
+        <div class="col-md-6">
+            {{ form_row(form.email) }}
+            {{ form_row(form.username) }}
+            {{ form_row(form.plainPassword.first) }}
+            {{ form_row(form.plainPassword.second) }}
+        </div>
+        <div class="col-md-6">
+            {{ form_row(form.administrador) }}
+            {{ form_row(form.enabled) }}
+            {{ form_row(form.isVerified) }}
+            {{ form_row(form.funcionalidades) }}
+        </div>
+    </div>
+    {{ form_rest(form) }}
+    <button class="btn btn-primary"><i class="fas fa-save"></i> {{ button_label|default('Guardar') }}</button>
 {{ form_end(form) }}

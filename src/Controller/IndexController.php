@@ -2,7 +2,12 @@
 
 namespace App\Controller;
 
+use App\Entity\User;
+use App\Form\InteresesType;
+use App\Service\PanelControl;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -17,11 +22,31 @@ final class IndexController extends AbstractController
         ]);
     }
 
+    /**
+     * Panel de control: datos del usuario, «Mis intereses», un bloque por cada
+     * funcionalidad activada y, para el administrador, la administración.
+     */
     #[IsGranted('ROLE_USER')]
-    #[Route('/dashboard', name: 'app_dashboard')]
-    public function dashboard(): Response
+    #[Route('/dashboard', name: 'app_dashboard', methods: ['GET', 'POST'])]
+    public function dashboard(Request $request, PanelControl $panel, EntityManagerInterface $em): Response
     {
-        return $this->render('index/dashboard.html.twig');
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $intereses = $this->createForm(InteresesType::class, $user, ['action' => $this->generateUrl('app_dashboard')]);
+        $intereses->handleRequest($request);
+        if ($intereses->isSubmitted() && $intereses->isValid()) {
+            $em->flush();
+            $this->addFlash('success', 'Intereses guardados.');
+
+            return $this->redirectToRoute('app_dashboard', [], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('index/dashboard.html.twig', [
+            'intereses' => $intereses,
+            'bloques' => $panel->bloques($user),
+            'administracion' => $user->esAdmin() ? $panel->administracion() : null,
+        ]);
     }
 
     #[Route('/calendar', name: 'app_calendar')]

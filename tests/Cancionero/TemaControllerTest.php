@@ -270,6 +270,33 @@ final class TemaControllerTest extends DatabaseWebTestCase
         self::assertNull($this->em->getRepository(Tema::class)->findOneBy(['titulo' => 'Para borrar']));
     }
 
+    public function testElAdministradorVeEditaYBorraTemasAjenos(): void
+    {
+        $autor = $this->crearUsuario('autor@example.test');
+        $tema = $this->crearTema($autor, 'Privado ajeno', etiquetas: ['Rock']);
+        $tema->setNotas('<p>Nota muy personal</p>');
+        $this->em->flush();
+        $this->client->loginUser($this->crearAdmin());
+
+        self::assertSame(['Privado ajeno'], $this->titulosListado());
+        self::assertSame(['Privado ajeno'], $this->titulosListado(['etiqueta' => 'rock']));
+        self::assertSame([], $this->titulosListado(['ambito' => 'mios']));
+
+        $crawler = $this->client->request('GET', '/tema/' . $tema->getId());
+        self::assertResponseIsSuccessful();
+        // Los "Otros datos" siguen siendo solo del propietario
+        self::assertStringNotContainsString('Nota muy personal', (string) $this->client->getResponse()->getContent());
+        self::assertSelectorExists('a[href="/tema/' . $tema->getId() . '/edit"]');
+
+        $this->client->request('GET', '/tema/' . $tema->getId() . '/edit');
+        self::assertResponseIsSuccessful();
+
+        $this->client->submit($crawler->filter('form[action="/tema/' . $tema->getId() . '"]')->form());
+        self::assertResponseRedirects('/tema');
+        $this->em->clear();
+        self::assertNull($this->em->getRepository(Tema::class)->findOneBy(['titulo' => 'Privado ajeno']));
+    }
+
     // ---------------------------------------------------------------- HTML
 
     public function testAdaptacionSeSaneaSinTruncarTemasLargos(): void

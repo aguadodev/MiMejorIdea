@@ -1,0 +1,8 @@
+{# Etiquetas de estado de una cuenta #}
+{% if usuario.esAdmin %}<span class="badge bg-danger">Administrador</span>{% endif %}
+{% if usuario.enabled %}
+    <span class="badge bg-success">Activa</span>
+{% else %}
+    <span class="badge bg-secondary">Desactivada</span>
+{% endif %}
+{% if not usuario.isVerified %}<span class="badge bg-warning text-dark">Correo sin verificar</span>{% endif %}

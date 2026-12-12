@@ -103,7 +103,7 @@ final class ViajeController extends AbstractController
     public function edit(Request $request, Viaje $viaje, EntityManagerInterface $entityManager): Response
     {
         // Si no es el conductor del viaje: flash warning o excepción?
-        if (!($viaje->getConductor() === $this->getUser())) {
+        if ($viaje->getConductor() !== $this->getUser() && !$this->isGranted('ROLE_ADMIN')) {
             $this->addFlash('warning', 'Debes verificar a túa conta para acceder a esta funcionalidade.');
 
             return $this->redirect($request->headers->get('referer') ?? $this->generateUrl('app_index'));
@@ -134,8 +134,8 @@ final class ViajeController extends AbstractController
     #[Route('/{id}', name: 'app_viaje_delete', methods: ['POST'])]
     public function delete(Request $request, Viaje $viaje, EntityManagerInterface $entityManager, Mail $mail): Response
     {
-        // Solo el conductor puede borrar/cancelar un viaje
-        if (!($viaje->getConductor() === $this->getUser()))
+        // Solo el conductor (o un administrador) puede borrar/cancelar un viaje
+        if ($viaje->getConductor() !== $this->getUser() && !$this->isGranted('ROLE_ADMIN'))
             throw new AccessDeniedHttpException('No tienes permiso.');
 
         // @TODO Si el viaje ya ha finalizado no se puede cancelar.

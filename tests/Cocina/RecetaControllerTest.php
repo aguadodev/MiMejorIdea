@@ -226,6 +226,38 @@ final class RecetaControllerTest extends DatabaseWebTestCase
         self::assertSame(1, $this->em->getRepository(Ingrediente::class)->count([]));
     }
 
+    public function testElAdministradorVeEditaYBorraRecetasAjenas(): void
+    {
+        $autor = $this->crearUsuario('autor@example.test', 'chef');
+        $privada = $this->crearReceta($autor, 'Privada ajena');
+        $privada->setNotas('<p>Mi truco</p>');
+        $this->em->flush();
+        $admin = $this->crearAdmin();
+        $this->client->loginUser($admin);
+
+        self::assertSame(['Privada ajena'], $this->titulosListado());
+        self::assertSame(['Privada ajena'], $this->titulosListado(['ambito' => 'otras']));
+        self::assertSame([], $this->titulosListado(['ambito' => 'mias']));
+
+        // La ficha se ve, pero las notas privadas siguen siendo solo del autor
+        $this->client->request('GET', '/receta/' . $privada->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.receta-notas');
+        self::assertSelectorExists('a[href="/receta/' . $privada->getId() . '/edit"]');
+
+        // Edita sin cambiar el autor ni sus etiquetas
+        $this->enviarFormulario('/receta/' . $privada->getId() . '/edit', ['titulo' => 'Corregida por admin']);
+        self::assertResponseRedirects('/receta/' . $privada->getId());
+        $receta = $this->buscarReceta('Corregida por admin');
+        self::assertSame($autor->getId(), $receta->getUser()->getId());
+
+        $crawler = $this->client->request('GET', '/receta/' . $receta->getId() . '/edit');
+        $this->client->submit($crawler->filter('form[action$="/receta/' . $receta->getId() . '"]')->form());
+        self::assertResponseRedirects('/receta');
+        $this->em->clear();
+        self::assertNull($this->em->find(Receta::class, $receta->getId()));
+    }
+
     // ---------------------------------------------------------------- listado
 
     public function testListadoMuestraPropiasYCompartidasPeroNoPrivadasAjenas(): void

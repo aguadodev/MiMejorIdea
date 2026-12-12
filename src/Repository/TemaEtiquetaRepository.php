@@ -64,15 +64,17 @@ class TemaEtiquetaRepository extends ServiceEntityRepository implements Etiqueta
      */
     public function findNombresVisiblesPara(User $user): array
     {
-        $nombres = $this->getEntityManager()->createQueryBuilder()
+        $qb = $this->getEntityManager()->createQueryBuilder()
             ->select('DISTINCT e.nombre')
             ->from(Tema::class, 't')
-            ->join('t.etiquetas', 'e')
-            ->where('t.propietario = :user OR t.visibilidad IN (:compartido)')
-            ->setParameter('user', $user)
-            ->setParameter('compartido', Visibilidad::visiblesParaRegistrados())
-            ->getQuery()
-            ->getSingleColumnResult();
+            ->join('t.etiquetas', 'e');
+        // El administrador ve todos los temas
+        if (!$user->esAdmin()) {
+            $qb->where('t.propietario = :user OR t.visibilidad IN (:compartido)')
+                ->setParameter('user', $user)
+                ->setParameter('compartido', Visibilidad::visiblesParaRegistrados());
+        }
+        $nombres = $qb->getQuery()->getSingleColumnResult();
 
         // Unifica variantes de mayúsculas entre usuarios ("Rock" / "rock")
         $unicos = [];

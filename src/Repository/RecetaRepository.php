@@ -36,10 +36,15 @@ class RecetaRepository extends ServiceEntityRepository
 
     /**
      * Restringe una consulta a las recetas que puede ver el usuario: las suyas
-     * y las compartidas o públicas; sin usuario, sólo las públicas.
+     * y las compartidas o públicas; sin usuario, sólo las públicas. El
+     * administrador las ve todas.
      */
     public static function filtrarVisibles(QueryBuilder $qb, string $alias, ?User $user): void
     {
+        if ($user?->esAdmin()) {
+            return;
+        }
+
         if ($user === null) {
             $qb->andWhere("$alias.visibilidad = :vis_publica")
                 ->setParameter('vis_publica', Visibilidad::PUBLICO->value);

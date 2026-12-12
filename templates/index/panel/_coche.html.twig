@@ -1,0 +1,47 @@
+<div class="card" id="panel-coche">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-car"></i> Coche compartido</div>
+    </div>
+    <div class="card-body">
+        {% if d.solicitudesRecibidas > 0 %}
+            <div class="alert alert-warning py-2">
+                <i class="fas fa-bell"></i> Tienes {{ d.solicitudesRecibidas }} solicitud(es) de plaza pendientes de responder.
+                <a href="{{ path('viajes_usuario') }}">Ver mis viajes</a>
+            </div>
+        {% endif %}
+
+        <div class="small text-muted mb-1">Tus próximos viajes como conductor</div>
+        {% if d.proximos is empty %}
+            <p class="small">Ninguno.</p>
+        {% else %}
+            <ul class="list-unstyled small">
+                {% for viaje in d.proximos %}
+                    <li>
+                        <a href="{{ path('app_viaje_show', {id: viaje.id}) }}">{{ viaje.fechaHora|date('d/m H:i') }}</a>
+                        · {{ viaje.startLocation }} → {{ viaje.endLocation }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        {% if d.misSolicitudes is not empty %}
+            <div class="small text-muted mb-1">Tus plazas pedidas</div>
+            <ul class="list-unstyled small">
+                {% for solicitud in d.misSolicitudes %}
+                    <li>
+                        <a href="{{ path('app_viaje_solicitud_show', {id: solicitud.id}) }}">{{ solicitud.viaje.fechaHora|date('d/m H:i') }}</a>
+                        · {{ solicitud.viaje.startLocation }} → {{ solicitud.viaje.endLocation }}
+                        <span class="badge bg-{{ solicitud.estado.value == 'Aceptada' ? 'success' : 'secondary' }}">{{ solicitud.estado.value }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('app_viaje_new') }}" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> Nuevo viaje</a>
+            <a href="{{ path('viajes_proximos') }}" class="btn btn-sm btn-outline-secondary">Próximos viajes</a>
+            <a href="{{ path('viajes_usuario') }}" class="btn btn-sm btn-outline-secondary">Mis viajes</a>
+            <a href="{{ path('app_location_index') }}" class="btn btn-sm btn-outline-secondary">Mis localizaciones</a>
+        </div>
+    </div>
+</div>

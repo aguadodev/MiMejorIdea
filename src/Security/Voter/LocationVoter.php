@@ -42,6 +42,11 @@ final class LocationVoter extends Voter
             return false;
         }
 
+        // El administrador puede con todo
+        if ($user->esAdmin()) {
+            return true;
+        }
+
         /** @var Location $subject */
         $isOwner = $subject->getUser() !== null && $subject->getUser()->getId() === $user->getId();
 

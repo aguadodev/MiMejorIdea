@@ -1,0 +1,11 @@
+{# Botón para activar/desactivar una cuenta. compacto: solo icono (listado) #}
+{% set compacto = compacto ?? false %}
+<form method="post" action="{{ path('app_user_activar', {id: usuario.id}) }}" class="d-inline form-activar"
+      {% if usuario.enabled %}onsubmit="return confirm('¿Desactivar la cuenta? No podrá iniciar sesión hasta que la actives.');"{% endif %}>
+    <input type="hidden" name="_token" value="{{ csrf_token('activar' ~ usuario.id) }}">
+    {% if usuario.enabled %}
+        <button class="btn btn-sm btn-outline-secondary" title="Desactivar la cuenta"><i class="fas fa-user-slash"></i>{% if not compacto %} Desactivar{% endif %}</button>
+    {% else %}
+        <button class="btn btn-sm btn-outline-success" title="Activar la cuenta"><i class="fas fa-user-check"></i>{% if not compacto %} Activar{% endif %}</button>
+    {% endif %}
+</form>

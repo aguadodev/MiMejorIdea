@@ -1,58 +1,74 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}User{% endblock %}
+{% block title %}Usuario {{ user }}{% endblock %}
 
 {% block body %}
-    <h1>User</h1>
+    {% set propia = user == app.user %}
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ user.id }}</td>
-            </tr>
-            <tr>
-                <th>Email</th>
-                <td>{{ user.email }}</td>
-            </tr>
-            <tr>
-                <th>Roles</th>
-                <td>{{ user.roles ? user.roles|json_encode : '' }}</td>
-            </tr>
-            <tr>
-                <th>Password</th>
-                <td>{{ user.password }}</td>
-            </tr>
-            <tr>
-                <th>IsVerified</th>
-                <td>{{ user.isVerified ? 'Yes' : 'No' }}</td>
-            </tr>
-            <tr>
-                <th>Username</th>
-                <td>{{ user.username }}</td>
-            </tr>
-            <tr>
-                <th>CreatedAt</th>
-                <td>{{ user.createdAt ? user.createdAt|date('d-m-Y H:i') : '' }}</td>
-            </tr>
-            <tr>
-                <th>UpdatedAt</th>
-                <td>{{ user.updatedAt ? user.updatedAt|date('d-m-Y H:i') : '' }}</td>
-            </tr>
-            <tr>
-                <th>LastLogin</th>
-                <td>{{ user.lastLogin ? user.lastLogin|date('d-m-Y H:i') : '' }}</td>
-            </tr>
-            <tr>
-                <th>Enabled</th>
-                <td>{{ user.enabled ? 'Yes' : 'No' }}</td>
-            </tr>
-        </tbody>
-    </table>
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-user"></i> {{ user }}</h2>
+        <div class="d-flex gap-2">
+            <a href="{{ path('app_user_edit', {id: user.id}) }}" class="btn btn-sm btn-primary"><i class="fas fa-edit"></i> Editar</a>
+            {% if not propia %}
+                {{ include('user/_activar_form.html.twig', {usuario: user}) }}
+            {% endif %}
+            {% if sePuedeBorrar %}
+                {{ include('user/_delete_form.html.twig') }}
+            {% endif %}
+        </div>
+    </div>
 
-    <a href="{{ path('app_user_index') }}">back to list</a>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card" id="usuario-datos">
+                <div class="card-header"><div class="card-title">Cuenta</div></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Correo electrónico</dt>
+                        <dd class="col-sm-7">{{ user.email }}</dd>
+                        <dt class="col-sm-5">Nombre de usuario</dt>
+                        <dd class="col-sm-7">{{ user.username ?? '—' }}</dd>
+                        <dt class="col-sm-5">Estado</dt>
+                        <dd class="col-sm-7">{{ include('user/_estado.html.twig', {usuario: user}) }}</dd>
+                        {% if user.newEmail %}
+                            <dt class="col-sm-5">Cambio de correo pendiente</dt>
+                            <dd class="col-sm-7">{{ user.newEmail }}</dd>
+                        {% endif %}
+                        <dt class="col-sm-5">Intereses</dt>
+                        <dd class="col-sm-7">{{ user.funcionalidades|map(f => f.label)|join(', ')|default('Ninguno') }}</dd>
+                        <dt class="col-sm-5">Alta</dt>
+                        <dd class="col-sm-7">{{ user.createdAt ? user.createdAt|date('d/m/Y H:i') }}</dd>
+                        <dt class="col-sm-5">Última modificación</dt>
+                        <dd class="col-sm-7">{{ user.updatedAt ? user.updatedAt|date('d/m/Y H:i') : '—' }}</dd>
+                        <dt class="col-sm-5">Último acceso</dt>
+                        <dd class="col-sm-7">{{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : 'Nunca' }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
 
-    <a href="{{ path('app_user_edit', {'id': user.id}) }}">edit</a>
+        <div class="col-md-6">
+            <div class="card" id="usuario-contenido">
+                <div class="card-header"><div class="card-title">Contenido</div></div>
+                <div class="card-body">
+                    <ul class="mb-3">
+                        <li>{{ contenido.recetas }} {{ contenido.recetas == 1 ? 'receta' : 'recetas' }}</li>
+                        <li>{{ contenido.temas }} {{ contenido.temas == 1 ? 'tema' : 'temas' }} del cancionero</li>
+                        <li>{{ contenido.viajes }} {{ contenido.viajes == 1 ? 'viaje' : 'viajes' }} como conductor</li>
+                        <li>{{ contenido.solicitudes }} {{ contenido.solicitudes == 1 ? 'solicitud' : 'solicitudes' }} de plaza</li>
+                        <li>{{ contenido.ubicaciones }} {{ contenido.ubicaciones == 1 ? 'ubicación' : 'ubicaciones' }}</li>
+                    </ul>
+                    {% if propia %}
+                        <p class="small text-muted mb-0">Es tu cuenta: no puedes desactivarla, borrarla ni quitarte el rol de administrador.</p>
+                    {% elseif not sePuedeBorrar %}
+                        <p class="small text-muted mb-0">Como tiene contenido no se puede borrar; si ya no debe usar la aplicación, desactiva su cuenta.</p>
+                    {% else %}
+                        <p class="small text-muted mb-0">No tiene contenido: se puede borrar.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
 
-    {{ include('user/_delete_form.html.twig') }}
+    <a href="{{ path('app_user_index') }}" class="btn btn-link"><i class="fas fa-arrow-left"></i> Volver a usuarios</a>
 {% endblock %}

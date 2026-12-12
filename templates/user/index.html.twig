@@ -1,51 +1,67 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}User index{% endblock %}
+{% block title %}Usuarios{% endblock %}
 
 {% block body %}
-    <h1>User index</h1>
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-users"></i> Usuarios</h2>
+        <a href="{{ path('app_user_new') }}" class="btn btn-primary"><i class="fas fa-user-plus"></i> Nuevo usuario</a>
+    </div>
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Email</th>
-                <th>Roles</th>
-                <th>Password</th>
-                <th>IsVerified</th>
-                <th>Username</th>
-                <th>CreatedAt</th>
-                <th>UpdatedAt</th>
-                <th>LastLogin</th>
-                <th>Enabled</th>
-                <th>actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for user in users %}
-            <tr>
-                <td>{{ user.id }}</td>
-                <td>{{ user.email }}</td>
-                <td>{{ user.roles ? user.roles|json_encode : '' }}</td>
-                <td>{{ user.password }}</td>
-                <td>{{ user.isVerified ? 'Yes' : 'No' }}</td>
-                <td>{{ user.username }}</td>
-                <td>{{ user.createdAt ? user.createdAt|date('d-m-Y H:i') : '' }}</td>
-                <td>{{ user.updatedAt ? user.updatedAt|date('d-m-Y H:i') : '' }}</td>
-                <td>{{ user.lastLogin ? user.lastLogin|date('d-m-Y H:i') : '' }}</td>
-                <td>{{ user.enabled ? 'Yes' : 'No' }}</td>
-                <td>
-                    <a href="{{ path('app_user_show', {'id': user.id}) }}">show</a>
-                    <a href="{{ path('app_user_edit', {'id': user.id}) }}">edit</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="11">no records found</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    {# FILTROS #}
+    <div class="card mb-3">
+        <div class="card-body">
+            {{ form_start(filtro, {attr: {class: 'row g-2 align-items-end'}}) }}
+                <div class="col-12 col-md-6 col-lg-5">{{ form_row(filtro.q) }}</div>
+                <div class="col-12 col-md-4 col-lg-3">{{ form_row(filtro.estado) }}</div>
+                <div class="col-12 col-lg-auto mb-3">
+                    <button class="btn btn-primary"><i class="fas fa-filter"></i> Filtrar</button>
+                    {% if hayFiltros %}
+                        <a href="{{ path('app_user_index') }}" class="btn btn-outline-secondary">Quitar filtros</a>
+                    {% endif %}
+                </div>
+            {{ form_end(filtro) }}
+        </div>
+    </div>
 
-    <a href="{{ path('app_user_new') }}">Create new</a>
+    <p class="text-muted small">{{ usuarios|length }} {{ usuarios|length == 1 ? 'usuario' : 'usuarios' }}.</p>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="usuarios">
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Estado</th>
+                    <th>Intereses</th>
+                    <th>Alta</th>
+                    <th>Último acceso</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for usuario in usuarios %}
+                <tr class="{{ usuario.enabled ? '' : 'table-secondary' }}">
+                    <td>
+                        <a href="{{ path('app_user_show', {id: usuario.id}) }}" class="fw-bold">{{ usuario.username ?? usuario.email }}</a>
+                        {% if usuario.username %}<span class="d-block small text-muted">{{ usuario.email }}</span>{% endif %}
+                    </td>
+                    <td>{{ include('user/_estado.html.twig', {usuario: usuario}) }}</td>
+                    <td class="small">{{ usuario.funcionalidades|map(f => f.label)|join(', ') }}</td>
+                    <td class="small text-nowrap">{{ usuario.createdAt ? usuario.createdAt|date('d/m/Y') }}</td>
+                    <td class="small text-nowrap">{{ usuario.lastLogin ? usuario.lastLogin|date('d/m/Y H:i') : 'Nunca' }}</td>
+                    <td class="text-nowrap">
+                        <a href="{{ path('app_user_edit', {id: usuario.id}) }}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                        {% if usuario != app.user %}
+                            {{ include('user/_activar_form.html.twig', {usuario: usuario, compacto: true}) }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">Ningún usuario coincide con los filtros.</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

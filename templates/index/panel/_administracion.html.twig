@@ -1,0 +1,52 @@
+{#
+    Funciones propias del administrador, agrupadas por funcionalidad. Al añadir
+    una funcionalidad nueva o una función de administración, añadirla aquí.
+#}
+<div class="card border-danger" id="panel-administracion">
+    <div class="card-header">
+        <div class="card-title text-danger"><i class="fas fa-user-shield"></i> Administración</div>
+        <div class="card-category">
+            Como administrador puedes ver, editar y borrar el contenido de cualquier usuario, también el privado.
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6 col-xl-3 mb-3">
+                <h5><i class="fas fa-users"></i> Usuarios</h5>
+                <ul class="small mb-0">
+                    <li><a href="{{ path('app_user_index') }}">{{ a.usuarios }} {{ a.usuarios == 1 ? 'usuario' : 'usuarios' }}</a>: alta, edición, activar y desactivar.</li>
+                    <li><a href="{{ path('app_user_index', {estado: 'sin_verificar'}) }}">{{ a.usuariosSinVerificar }} sin verificar el correo</a> (no pueden iniciar sesión).</li>
+                    <li><a href="{{ path('app_user_index', {estado: 'desactivados'}) }}">{{ a.usuariosDesactivados }} {{ a.usuariosDesactivados == 1 ? 'desactivado' : 'desactivados' }}</a>.</li>
+                </ul>
+            </div>
+            <div class="col-md-6 col-xl-3 mb-3">
+                <h5><i class="fas fa-blender"></i> Cocina</h5>
+                <ul class="small mb-0">
+                    <li><a href="{{ path('app_receta_index') }}">{{ a.recetas }} {{ a.recetas == 1 ? 'receta' : 'recetas' }}</a> de todos los usuarios.</li>
+                    <li>
+                        <a href="{{ path('app_ingrediente_duplicados') }}">{{ a.posiblesDuplicados }} {{ a.posiblesDuplicados == 1 ? 'posible duplicado' : 'posibles duplicados' }}</a>
+                        de ingredientes para revisar y fusionar.
+                    </li>
+                    <li>
+                        <a href="{{ path('app_ingrediente_index', {uso: 'sin'}) }}">{{ a.ingredientesSinUso }} {{ a.ingredientesSinUso == 1 ? 'ingrediente' : 'ingredientes' }} sin uso</a>
+                        de {{ a.ingredientes }}: se pueden borrar.
+                    </li>
+                    <li>Editar, fusionar y borrar ingredientes del catálogo.</li>
+                </ul>
+            </div>
+            <div class="col-md-6 col-xl-3 mb-3">
+                <h5><i class="fas fa-music"></i> Cancionero</h5>
+                <ul class="small mb-0">
+                    <li><a href="{{ path('app_tema_index') }}">{{ a.temas }} {{ a.temas == 1 ? 'tema' : 'temas' }}</a> de todos los usuarios.</li>
+                </ul>
+            </div>
+            <div class="col-md-6 col-xl-3 mb-3">
+                <h5><i class="fas fa-car"></i> Coche compartido</h5>
+                <ul class="small mb-0">
+                    <li><a href="{{ path('viajes_proximos') }}">{{ a.viajesProximos }} {{ a.viajesProximos == 1 ? 'viaje próximo' : 'viajes próximos' }}</a>: puedes editarlos o cancelarlos.</li>
+                    <li>Puedes ver cualquier solicitud de plaza y localización.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

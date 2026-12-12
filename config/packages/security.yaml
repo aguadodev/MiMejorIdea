@@ -16,10 +16,14 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            # Cuenta activa y correo verificado (después de comprobar la contraseña)
+            user_checker: App\Security\UserChecker
             form_login:
                 login_path: app_login
                 check_path: app_login
                 enable_csrf: true
+                # Tras el login, al panel de control (salvo que viniera de una página protegida)
+                default_target_path: app_dashboard
             logout:
                 path: app_logout
                 # where to redirect after logout
@@ -34,7 +38,7 @@ security:
     # Easy way to control access for large sections of your site
     # Note: Only the *first* access control that matches will be used
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
 
 when@test:

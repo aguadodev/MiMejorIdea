@@ -38,6 +38,11 @@ final class TemaVoter extends Voter
             return $attribute === self::VIEW && $subject->esPublico();
         }
 
+        // El administrador puede con todo
+        if ($user->esAdmin()) {
+            return true;
+        }
+
         $esPropietario = $subject->esPropietario($user);
 
         return match ($attribute) {

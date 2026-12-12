@@ -37,6 +37,11 @@ final class RecetaVoter extends Voter
             return $attribute === self::VIEW && $subject->esPublica();
         }
 
+        // El administrador puede con todo
+        if ($user->esAdmin()) {
+            return true;
+        }
+
         $esAutor = $subject->esPropietario($user);
 
         return match ($attribute) {

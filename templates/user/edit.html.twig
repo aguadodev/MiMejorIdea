@@ -1,13 +1,15 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit User{% endblock %}
+{% block title %}Editar {{ user }}{% endblock %}
 
 {% block body %}
-    <h1>Edit User</h1>
+    <h2><i class="fas fa-user-edit"></i> Editar «{{ user }}»</h2>
 
-    {{ include('user/_form.html.twig', {'button_label': 'Actualizar'}) }}
+    <div class="card">
+        <div class="card-body">
+            {{ include('user/_form.html.twig') }}
+        </div>
+    </div>
 
-    <a href="{{ path('app_user_index') }}">back to list</a>
-
-    {{ include('user/_delete_form.html.twig') }}
+    <a href="{{ path('app_user_show', {id: user.id}) }}" class="btn btn-link"><i class="fas fa-arrow-left"></i> Volver a la ficha</a>
 {% endblock %}

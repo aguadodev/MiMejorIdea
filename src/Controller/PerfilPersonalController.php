@@ -92,7 +92,7 @@ final class PerfilPersonalController extends AbstractController
     public function delete(Request $request, PerfilPersonal $perfilPersonal, EntityManagerInterface $entityManager): Response
     {
         $user = $this->getUser();
-        if (!$perfilPersonal->getUser() === $user)
+        if ($perfilPersonal->getUser() !== $user && !$this->isGranted('ROLE_ADMIN'))
             throw new AccessDeniedHttpException('No tienes permiso.');
 
         if ($this->isCsrfTokenValid('delete'.$perfilPersonal->getId(), $request->getPayload()->getString('_token'))) {

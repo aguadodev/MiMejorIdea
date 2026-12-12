@@ -101,6 +101,17 @@ class TemaRepository extends ServiceEntityRepository
 
     private function aplicarAmbito(QueryBuilder $qb, User $user, ?string $ambito): void
     {
+        // El administrador ve todos los temas, también los privados de otros
+        if ($user->esAdmin()) {
+            match ($ambito) {
+                self::AMBITO_MIOS => $qb->andWhere('t.propietario = :user')->setParameter('user', $user),
+                self::AMBITO_COMPARTIDOS => $qb->andWhere('t.propietario != :user')->setParameter('user', $user),
+                default => null,
+            };
+
+            return;
+        }
+
         $qb->setParameter('user', $user);
 
         switch ($ambito) {

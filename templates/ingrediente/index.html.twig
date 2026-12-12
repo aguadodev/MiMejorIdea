@@ -49,7 +49,7 @@
 
     <p class="text-muted small">
         {{ filas|length }} {{ filas|length == 1 ? 'ingrediente' : 'ingredientes' }}.
-        La columna «Recetas» cuenta las recetas que puedes ver.
+        La columna «Recetas» cuenta las recetas que puedes ver{{ esAdmin ? ' (como administrador, todas)' }}.
     </p>
 
     {# LISTADO #}
@@ -59,7 +59,6 @@
                 <tr>
                     <th>{{ m.columna('Nombre', 'nombre', orden, direccion) }}</th>
                     <th class="text-center">{{ m.columna('Recetas', 'recetas', orden, direccion) }}</th>
-                    {% if esAdmin %}<th class="text-center" title="Todas las recetas, también las privadas de otros usuarios">En uso</th>{% endif %}
                     <th>Notas</th>
                     <th></th>
                 </tr>
@@ -76,7 +75,6 @@
                             <span class="text-muted">0</span>
                         {% endif %}
                     </td>
-                    {% if esAdmin %}<td class="text-center small">{{ totales[ingrediente.id] ?? 0 }}</td>{% endif %}
                     <td class="small text-muted">{{ ingrediente.notas|length > 80 ? ingrediente.notas|slice(0, 80) ~ '…' : ingrediente.notas }}</td>
                     <td class="text-nowrap">
                         {% if esAdmin %}
@@ -87,7 +85,7 @@
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="{{ esAdmin ? 5 : 4 }}" class="text-center text-muted py-4">
+                    <td colspan="4" class="text-center text-muted py-4">
                         {{ hayFiltros ? 'Ningún ingrediente coincide con los filtros.' : 'Todavía no hay ingredientes.' }}
                     </td>
                 </tr>

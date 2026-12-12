@@ -46,11 +46,8 @@ final class IngredienteController extends AbstractController
             }
         }
 
-        $esAdmin = $this->isGranted('ROLE_ADMIN');
-
         return $this->render('ingrediente/index.html.twig', [
             'filas' => $ingredienteRepository->buscar($this->getUsuario(), $criterios),
-            'totales' => $esAdmin ? $ingredienteRepository->contarRecetasTotales() : null,
             'filtro' => $filtro,
             'orden' => $criterios['orden'] ?? 'nombre',
             'direccion' => $criterios['direccion'] ?? 'asc',
@@ -68,7 +65,7 @@ final class IngredienteController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $ingredienteRepository->add($ingrediente, true);
-            $this->addFlash('success', sprintf('Ingrediente «%s» añadido.', self::e($ingrediente->getNombre())));
+            $this->addFlash('success', sprintf('Ingrediente «%s» añadido.', $ingrediente->getNombre()));
 
             return $this->redirectToRoute('app_ingrediente_show', ['id' => $ingrediente->getId()], Response::HTTP_SEE_OTHER);
         }
@@ -108,7 +105,7 @@ final class IngredienteController extends AbstractController
         return $this->render('ingrediente/show.html.twig', [
             'ingrediente' => $ingrediente,
             'recetas' => $recetas,
-            // Solo los administradores necesitan saber si lo usan recetas que no ven
+            // El administrador ve todas las recetas: decide si se puede borrar
             'totalRecetas' => $this->isGranted('ROLE_ADMIN') ? $lineas->contarRecetasQueUsan($ingrediente) : null,
         ]);
     }
@@ -161,7 +158,7 @@ final class IngredienteController extends AbstractController
 
             $nombre = $ingrediente->getNombre();
             $cambiadas = $fusionador->fusionar($ingrediente, $destino);
-            $this->addFlash('success', sprintf('«%s» fusionado en «%s»: %d línea(s) de receta actualizadas.', self::e($nombre), self::e($destino->getNombre()), $cambiadas));
+            $this->addFlash('success', sprintf('«%s» fusionado en «%s»: %d línea(s) de receta actualizadas.', $nombre, $destino->getNombre(), $cambiadas));
 
             return $this->redirectToRoute('app_ingrediente_show', ['id' => $destino->getId()], Response::HTTP_SEE_OTHER);
         }
@@ -181,7 +178,7 @@ final class IngredienteController extends AbstractController
         // datos): se fusiona con otro
         $usos = $lineas->contarRecetasQueUsan($ingrediente);
         if ($usos > 0) {
-            $this->addFlash('danger', sprintf('No se puede borrar «%s»: lo usan %d receta(s). Puedes fusionarlo con otro ingrediente.', self::e($ingrediente->getNombre()), $usos));
+            $this->addFlash('danger', sprintf('No se puede borrar «%s»: lo usan %d receta(s). Puedes fusionarlo con otro ingrediente.', $ingrediente->getNombre(), $usos));
 
             return $this->redirectToRoute('app_ingrediente_show', ['id' => $ingrediente->getId()], Response::HTTP_SEE_OTHER);
         }
@@ -193,18 +190,9 @@ final class IngredienteController extends AbstractController
         }
 
         $ingredienteRepository->remove($ingrediente, true);
-        $this->addFlash('success', sprintf('Ingrediente «%s» borrado.', self::e($ingrediente->getNombre())));
+        $this->addFlash('success', sprintf('Ingrediente «%s» borrado.', $ingrediente->getNombre()));
 
         return $this->redirectToRoute('app_ingrediente_index', [], Response::HTTP_SEE_OTHER);
-    }
-
-    /**
-     * Los mensajes flash se pintan sin escapar (base.html.twig): los nombres
-     * que escriben los usuarios se escapan aquí.
-     */
-    private static function e(?string $texto): string
-    {
-        return htmlspecialchars((string) $texto, \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
     }
 
     private function getUsuario(): ?User

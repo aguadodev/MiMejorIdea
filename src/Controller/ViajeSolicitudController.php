@@ -155,7 +155,7 @@ final class ViajeSolicitudController extends AbstractController
     {
         $user = $this->getUser();
 
-        if (!($viajeSolicitud->getViaje()->getConductor() === $user || $viajeSolicitud->getPasajero() === $user)) {
+        if (!($viajeSolicitud->getViaje()->getConductor() === $user || $viajeSolicitud->getPasajero() === $user || $this->isGranted('ROLE_ADMIN'))) {
             throw $this->createAccessDeniedException();
         }
 

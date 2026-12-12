@@ -5,11 +5,13 @@ namespace App\EventSubscriber;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Security\Http\Event\CheckPassportEvent;
-use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
 
 
+/**
+ * Guarda la fecha del último acceso. Las comprobaciones de cuenta activa y
+ * correo verificado están en App\Security\UserChecker.
+ */
 class LoginSubscriber implements EventSubscriberInterface
 {
 
@@ -32,26 +34,10 @@ class LoginSubscriber implements EventSubscriberInterface
         $this->entityManager->flush();
     }
 
-    public function onCheckPassportEvent(CheckPassportEvent $event): void
-    {
-        // Obtiene el usuario que intenta iniciar sesión
-        /** @var \App\Entity\User $user */
-        $user = $event->getPassport()->getUser();
-        // Si el usuario no está verificado lanzamos una excepción
-        if (!$user->isVerified()) {
-            throw new AuthenticationException();
-        }
-        // Si el usuario no está habilitado lanzamos una excepción
-        if (!$user->isEnabled()) {
-            throw new AuthenticationException();
-        }
-    }
-
     public static function getSubscribedEvents(): array
     {
         return [
             LoginSuccessEvent::class => 'onLoginSuccessEvent',
-            CheckPassportEvent::class => 'onCheckPassportEvent',
         ];
     }
 }

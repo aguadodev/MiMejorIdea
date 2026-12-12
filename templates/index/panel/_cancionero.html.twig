@@ -1,0 +1,32 @@
+<div class="card" id="panel-cancionero">
+    <div class="card-header">
+        <div class="card-title"><i class="fas fa-music"></i> Cancionero</div>
+    </div>
+    <div class="card-body">
+        <p>
+            <a href="{{ path('app_tema_index', {ambito: 'mios'}) }}"><strong>{{ d.total }}</strong> {{ d.total == 1 ? 'tema tuyo' : 'temas tuyos' }}</a>
+        </p>
+        {% if d.total > 0 %}
+            <p>
+                {% for fila in d.estados %}
+                    <span class="badge bg-{{ fila.estado.badge }}">{{ fila.estado.label }}: {{ fila.n }}</span>
+                {% endfor %}
+            </p>
+        {% endif %}
+        {% if d.ultimos is not empty %}
+            <div class="small text-muted mb-1">Modificados últimamente</div>
+            <ul class="list-unstyled small">
+                {% for tema in d.ultimos %}
+                    <li>
+                        <a href="{{ path('app_tema_show', {id: tema.id}) }}">{{ tema.titulo }}</a>
+                        <a href="{{ path('app_tema_atril', {id: tema.id}) }}" class="text-muted" title="Vista de atril"><i class="fas fa-book-open"></i></a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('app_tema_new') }}" class="btn btn-sm btn-primary"><i class="fas fa-plus"></i> Nuevo tema</a>
+            <a href="{{ path('app_tema_index') }}" class="btn btn-sm btn-outline-secondary">Temas</a>
+        </div>
+    </div>
+</div>

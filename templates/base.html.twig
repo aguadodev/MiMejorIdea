@@ -54,10 +54,12 @@
 
 						{# MENSAJES FLASH #}
 						{% block flash %}
+							{# Escapados siempre: pueden llevar textos que escriben los usuarios. Se traducen por si son claves (p. ej. mail_verification_sent). #}
+							{% set clases = {error: 'danger', alert: 'info', notice: 'info'} %}
 							{% for label, messages in app.flashes %}
 								{% for message in messages %}
-									<div class="alert alert-{{ label }}">
-										{{ message|raw }}
+									<div class="alert alert-{{ clases[label] ?? label }}" role="alert">
+										{{ message|trans }}
 									</div>
 								{% endfor %}
 							{% endfor %}

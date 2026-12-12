@@ -2,7 +2,9 @@
 
 namespace App\Entity;
 
+use App\Enum\Funcionalidad;
 use App\Repository\UserRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -67,6 +69,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 180, nullable: true)]
     private ?string $newEmail = null;
 
+    /**
+     * Funcionalidades activadas en «Mis intereses» (valores de Funcionalidad).
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON)]
+    private array $funcionalidades = [];
+
 
     public function __construct()
     {
@@ -121,6 +131,60 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $roles[] = 'ROLE_USER';
 
         return array_unique($roles);
+    }
+
+    /**
+     * El administrador lo es de toda la aplicación: puede ver, editar y borrar
+     * el contenido de cualquier usuario (recetas, temas, localizaciones, viajes...).
+     */
+    public function esAdmin(): bool
+    {
+        return \in_array('ROLE_ADMIN', $this->roles, true);
+    }
+
+    /**
+     * @return list<Funcionalidad> Las activadas, en el orden del enum
+     */
+    public function getFuncionalidades(): array
+    {
+        return array_values(array_filter(
+            Funcionalidad::cases(),
+            fn (Funcionalidad $f) => \in_array($f->value, $this->funcionalidades, true)
+        ));
+    }
+
+    /**
+     * @param iterable<Funcionalidad> $funcionalidades
+     */
+    public function setFuncionalidades(iterable $funcionalidades): static
+    {
+        $valores = [];
+        foreach ($funcionalidades as $funcionalidad) {
+            $valores[] = $funcionalidad->value;
+        }
+        $this->funcionalidades = array_values(array_unique($valores));
+
+        return $this;
+    }
+
+    public function activarFuncionalidad(Funcionalidad $funcionalidad): static
+    {
+        return $this->setFuncionalidades([...$this->getFuncionalidades(), $funcionalidad]);
+    }
+
+    /**
+     * Si la funcionalidad aparece en su menú y su panel. El administrador las
+     * tiene todas, porque administra toda la aplicación. Acepta el valor como
+     * texto para usarlo en Twig: app.user.usa('cocina').
+     */
+    public function usa(Funcionalidad|string $funcionalidad): bool
+    {
+        if ($this->esAdmin()) {
+            return true;
+        }
+        $valor = $funcionalidad instanceof Funcionalidad ? $funcionalidad->value : $funcionalidad;
+
+        return \in_array($valor, $this->funcionalidades, true);
     }
 
     /**

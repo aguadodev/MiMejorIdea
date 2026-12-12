@@ -161,6 +161,24 @@ Riesgo: modificacion no autorizada del estado de una solicitud.
 - Las claves externas y las restricciones de unicidad protegen relaciones basicas.
 - Las claves de restablecimiento se almacenan como selector y hash de token.
 
+### Administrador y panel de control (12/12/2026)
+
+- **El administrador (`ROLE_ADMIN`) lo es de toda la aplicación** (`User::esAdmin()`): ve, edita y borra el contenido de cualquier usuario, también el privado (recetas, temas, localizaciones, viajes y solicitudes). Las notas privadas de recetas y temas solo las muestra la ficha a su autor.
+- Los administradores se crean y gestionan en **Usuarios** (`/admin/usuarios`, menú lateral y bloque «Administración» del panel). En desarrollo existe `admin@mimejoridea.com`.
+- **Funcionalidades activadas** (`User::$funcionalidades`, enum `Funcionalidad`: cocina, cancionero, coche): cada usuario las elige en «Mis Intereses» del panel. Las activadas salen en el menú lateral y tienen su bloque en el panel; no dan ni quitan permisos. El administrador ve todas en el menú.
+- **Panel de control** (`/dashboard`, servicio `PanelControl`): arriba, para el administrador, el bloque «Administración» (`_administracion.html.twig`) con las funciones propias del administrador en cada funcionalidad; después un bloque por funcionalidad activada (`templates/index/panel/_<funcionalidad>.html.twig`) y al final «Mis Datos» y «Mis Intereses».
+- **Tras el login** se va al panel de control (`default_target_path: app_dashboard` en `security.yaml`), salvo que el login lo provocara una página protegida: entonces se vuelve a ella.
+- **Al añadir una funcionalidad nueva:** un caso en `Funcionalidad`, su bloque en `PanelControl::bloques()` y en `templates/index/panel/`, su sección del menú con `app.user.usa('…')` y, si tiene funciones de administrador, su columna en `_administracion.html.twig`.
+
+### Gestión de usuarios (12/12/2026)
+
+- `UserController` en `/admin/usuarios` (todo `/admin` exige `ROLE_ADMIN` en `access_control`): listado con búsqueda por correo o nombre y filtro por estado (activos, desactivados, sin verificar, administradores); ficha con el contenido del usuario; alta y edición (`UserType`); botón de activar/desactivar.
+- La contraseña se cifra siempre con el hasher (`plainPassword` no mapeado). En edición, vacía = no se cambia. Los usuarios que crea el administrador nacen con el correo verificado.
+- El administrador **no puede desactivarse, quitarse el rol ni borrarse a sí mismo**: así siempre queda al menos un administrador activo.
+- **Solo se borran usuarios sin contenido** (recetas, temas, viajes, solicitudes de plaza, ubicaciones; `UserRepository::contarContenido()`). Con contenido, se desactivan: el borrado en cascada de la base de datos se llevaría sus recetas y temas.
+- **Cuenta desactivada o sin verificar:** `App\Security\UserChecker` impide el login con un mensaje concreto, pero solo después de comprobar la contraseña (con la contraseña mal el error es el genérico, para no revelar si el correo existe). Si se desactiva una cuenta con la sesión abierta, `CuentaDesactivadaSubscriber` la cierra en su siguiente petición.
+- **Mensajes flash:** `base.html.twig` los escapa siempre (antes usaba `|raw`) y los pasa por `trans`, así que pueden ser claves de traducción. No deben llevar HTML.
+
 ## 8. Mejoras propuestas
 
 ### Prioridad critica
@@ -177,7 +195,7 @@ Riesgo: modificacion no autorizada del estado de una solicitud.
 7. Limitar el cambio de correo a enlaces firmados con expiracion y asociados al usuario.
 8. Reemplazar las acciones de viaje basadas solo en token por autorizacion basada en el conductor autenticado.
 9. Comprobar propiedad en todas las operaciones de editar, ver, eliminar y aceptar.
-10. Bloquear cuentas desactivadas en todas las rutas protegidas.
+10. ~~Bloquear cuentas desactivadas en todas las rutas protegidas.~~ Hecho (12/12/2026): `UserChecker` y `CuentaDesactivadaSubscriber`.
 
 ### Prioridad media
 

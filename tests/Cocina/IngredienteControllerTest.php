@@ -60,7 +60,7 @@ final class IngredienteControllerTest extends DatabaseWebTestCase
         self::assertSame(['Comino', 'Tomate', 'Tomate cherry'], array_keys($this->listado(['orden' => 'id; DROP', 'uso' => 'x'])));
     }
 
-    public function testFichaMuestraSoloLasRecetasVisiblesYAvisaAlAdmin(): void
+    public function testFichaMuestraSoloLasRecetasVisibles(): void
     {
         $autor = $this->crearUsuario('autor@example.test');
         $publica = $this->crearReceta($autor, 'Gazpacho', Visibilidad::PUBLICO, ingredientes: ['Tomate' => '1000']);
@@ -71,12 +71,11 @@ final class IngredienteControllerTest extends DatabaseWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['Gazpacho'], $crawler->filter('#ingrediente-recetas a')->each(fn ($a) => $a->text()));
         self::assertSelectorTextContains('#ingrediente-recetas', '1.000 g');
-        self::assertSelectorTextNotContains('#ingrediente-recetas', 'privadas');
 
+        // El administrador las ve todas
         $this->client->loginUser($this->crearAdmin());
-        $this->client->request('GET', '/ingrediente/' . $tomate->getId());
-        self::assertSelectorTextNotContains('#ingrediente-recetas', 'Salsa secreta');
-        self::assertSelectorTextContains('#ingrediente-recetas', 'Además lo usan 1 receta(s) privadas');
+        $crawler = $this->client->request('GET', '/ingrediente/' . $tomate->getId());
+        self::assertSame(['Gazpacho', 'Salsa secreta'], $crawler->filter('#ingrediente-recetas a')->each(fn ($a) => $a->text()));
         // En uso: se puede editar y fusionar, pero no se ofrece borrar
         self::assertSelectorExists('a[href="/ingrediente/' . $tomate->getId() . '/edit"]');
         self::assertSelectorNotExists('form[action="/ingrediente/' . $tomate->getId() . '"]');
@@ -262,15 +261,6 @@ final class IngredienteControllerTest extends DatabaseWebTestCase
     }
 
     // --------------------------------------------------------------- helpers
-
-    private function crearAdmin(): User
-    {
-        $admin = $this->crearUsuario('admin@example.test', 'admin');
-        $admin->setRoles(['ROLE_ADMIN']);
-        $this->em->flush();
-
-        return $admin;
-    }
 
     private function buscarIngrediente(string $nombre): Ingrediente
     {
