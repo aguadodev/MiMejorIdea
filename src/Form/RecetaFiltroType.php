@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Form;
+
+use App\Enum\RecetaTipo;
+use App\Repository\RecetaRepository;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\SearchType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+/**
+ * Filtros y ordenación del listado de recetas (por GET, para poder enlazarlos).
+ */
+class RecetaFiltroType extends AbstractType
+{
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder->add('q', SearchType::class, [
+            'label' => 'Buscar',
+            'required' => false,
+            'attr' => ['placeholder' => 'Título o elaboración...'],
+        ]);
+
+        // "Mías / de otros" sólo tiene sentido con sesión iniciada
+        if ($options['con_usuario']) {
+            $builder->add('ambito', ChoiceType::class, [
+                'label' => 'Mostrar',
+                'choices' => [
+                    'Todas las que puedo ver' => RecetaRepository::AMBITO_TODAS,
+                    'Sólo mis recetas' => RecetaRepository::AMBITO_MIAS,
+                    'De otros usuarios' => RecetaRepository::AMBITO_OTRAS,
+                ],
+                'empty_data' => RecetaRepository::AMBITO_TODAS,
+            ]);
+        }
+
+        $builder
+            ->add('ingrediente', ChoiceType::class, [
+                'choices' => array_flip($options['ingredientes']),
+                'placeholder' => 'Cualquiera',
+                'required' => false,
+            ])
+            ->add('etiqueta', ChoiceType::class, [
+                // Valor en minúsculas: la búsqueda no distingue mayúsculas
+                'choices' => array_combine($options['etiquetas'], array_map('mb_strtolower', $options['etiquetas'])),
+                'placeholder' => 'Todas',
+                'required' => false,
+            ])
+            ->add('tipo', EnumType::class, [
+                'class' => RecetaTipo::class,
+                'choice_label' => fn (RecetaTipo $tipo) => $tipo->label(),
+                'label' => 'Tipo de plato',
+                'placeholder' => 'Todos',
+                'required' => false,
+            ])
+            ->add('tiempoMax', ChoiceType::class, [
+                'label' => 'Tiempo máximo',
+                'choices' => [
+                    '15 min' => 15,
+                    '30 min' => 30,
+                    '45 min' => 45,
+                    '1 hora' => 60,
+                    '1 h 30 min' => 90,
+                    '2 horas' => 120,
+                ],
+                'placeholder' => 'Sin límite',
+                'required' => false,
+            ])
+            ->add('dificultad', ChoiceType::class, [
+                'choices' => TemaType::DIFICULTADES,
+                'placeholder' => 'Todas',
+                'required' => false,
+            ])
+            ->add('orden', ChoiceType::class, [
+                'label' => 'Ordenar por',
+                'choices' => [
+                    'Título' => 'titulo',
+                    'Tipo de plato' => 'tipo',
+                    'Tiempo total' => 'tiempo',
+                    'Dificultad' => 'dificultad',
+                    'Fecha de alta' => 'creado',
+                    'Última modificación' => 'actualizado',
+                ],
+                'empty_data' => 'titulo',
+            ])
+            ->add('direccion', ChoiceType::class, [
+                'label' => 'Sentido',
+                'choices' => [
+                    'Ascendente' => 'asc',
+                    'Descendente' => 'desc',
+                ],
+                'empty_data' => 'asc',
+            ]);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'method' => 'GET',
+            'csrf_protection' => false,
+            'allow_extra_fields' => true,
+            'con_usuario' => false,
+            'ingredientes' => [],
+            'etiquetas' => [],
+        ]);
+        $resolver->setAllowedTypes('con_usuario', 'bool');
+        $resolver->setAllowedTypes('ingredientes', 'array');
+        $resolver->setAllowedTypes('etiquetas', 'string[]');
+    }
+
+    // Sin prefijo: los parámetros quedan como ?q=...&ingrediente=... en la URL
+    public function getBlockPrefix(): string
+    {
+        return '';
+    }
+}

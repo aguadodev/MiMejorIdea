@@ -4,11 +4,13 @@ namespace App\Tests\Security;
 
 use App\Entity\Receta;
 use App\Entity\User;
+use App\Enum\Visibilidad;
 use App\Tests\DatabaseWebTestCase;
 
 /**
- * Las notas de las recetas admiten HTML (TinyMCE): debe sanearse con una
- * lista blanca al guardar y al mostrar, sin perder el formato legítimo.
+ * La elaboración y las notas de las recetas admiten HTML (TinyMCE): deben
+ * sanearse con una lista blanca al guardar y al mostrar, sin perder el
+ * formato legítimo.
  */
 final class RecetaXssTest extends DatabaseWebTestCase
 {
@@ -19,7 +21,7 @@ final class RecetaXssTest extends DatabaseWebTestCase
         . '<iframe src="https://evil.example"></iframe>'
         . '<p onclick="alert(3)" style="position:fixed">texto</p>';
 
-    public function testNotasSeSaneanAlGuardarDesdeFormulario(): void
+    public function testElaboracionYNotasSeSaneanAlGuardarDesdeFormulario(): void
     {
         $autor = $this->crearUsuario('autor@example.test');
         $this->client->loginUser($autor);
@@ -29,6 +31,7 @@ final class RecetaXssTest extends DatabaseWebTestCase
 
         $form = $crawler->filter('form[name="receta"]')->form();
         $form['receta[titulo]'] = 'Receta con XSS';
+        $form['receta[elaboracion]'] = self::PAYLOAD;
         $form['receta[notas]'] = self::PAYLOAD;
         $this->client->submit($form);
         self::assertResponseRedirects();
@@ -36,42 +39,49 @@ final class RecetaXssTest extends DatabaseWebTestCase
         $this->em->clear();
         $receta = $this->em->getRepository(Receta::class)->findOneBy(['titulo' => 'Receta con XSS']);
         self::assertNotNull($receta);
-        $this->assertHtmlSeguro((string) $receta->getNotas());
-        // El formato legítimo se conserva
-        self::assertStringContainsString('<strong>bien</strong>', (string) $receta->getNotas());
+        foreach ([$receta->getElaboracion(), $receta->getNotas()] as $html) {
+            $this->assertHtmlSeguro((string) $html);
+            // El formato legítimo se conserva
+            self::assertStringContainsString('<strong>bien</strong>', (string) $html);
+        }
     }
 
-    public function testNotasGuardadasAntesDelFiltroSeSaneanAlMostrar(): void
+    public function testElaboracionGuardadaAntesDelFiltroSeSaneaAlMostrar(): void
     {
         // Simula HTML malicioso ya almacenado en la base de datos
-        $receta = $this->crearRecetaConNotas($this->crearUsuario('autor@example.test'), self::PAYLOAD);
+        $receta = $this->crearRecetaPublica($this->crearUsuario('autor@example.test'), self::PAYLOAD);
 
-        // La ficha de receta es pública: se prueba como visitante anónimo
+        // La receta es pública: se prueba como visitante anónimo
         $this->client->request('GET', '/receta/' . $receta->getId());
 
         self::assertResponseIsSuccessful();
-        $notas = $this->client->getCrawler()->filterXPath('//th[text()="Notas"]/following-sibling::td')->html();
-        $this->assertHtmlSeguro($notas);
-        self::assertStringContainsString('<strong>bien</strong>', $notas);
+        $html = $this->client->getCrawler()->filter('#receta-elaboracion')->html();
+        $this->assertHtmlSeguro($html);
+        self::assertStringContainsString('<strong>bien</strong>', $html);
+
+        $this->client->request('GET', '/receta/' . $receta->getId() . '/cocina');
+        self::assertResponseIsSuccessful();
+        $this->assertHtmlSeguro($this->client->getCrawler()->filter('#elaboracion')->html());
     }
 
-    public function testJsonDeRecetaDevuelveNotasSaneadas(): void
+    public function testJsonDeRecetaDevuelveElaboracionSaneada(): void
     {
-        $receta = $this->crearRecetaConNotas($this->crearUsuario('autor@example.test'), self::PAYLOAD);
+        $receta = $this->crearRecetaPublica($this->crearUsuario('autor@example.test'), self::PAYLOAD);
 
         $this->client->request('GET', '/receta/' . $receta->getId() . '/json');
 
         self::assertResponseIsSuccessful();
         $data = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
-        $this->assertHtmlSeguro($data['notas']);
+        $this->assertHtmlSeguro($data['elaboracion']);
     }
 
-    private function crearRecetaConNotas(User $autor, string $notas): Receta
+    private function crearRecetaPublica(User $autor, string $elaboracion): Receta
     {
-        $receta = new Receta();
-        $receta->setTitulo('Receta almacenada');
-        $receta->setUser($autor);
-        $receta->setNotas($notas);
+        $receta = (new Receta())
+            ->setTitulo('Receta almacenada')
+            ->setUser($autor)
+            ->setVisibilidad(Visibilidad::PUBLICO)
+            ->setElaboracion($elaboracion);
 
         $this->em->persist($receta);
         $this->em->flush();

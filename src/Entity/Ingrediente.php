@@ -5,36 +5,63 @@ namespace App\Entity;
 use App\Repository\IngredienteRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
+/**
+ * Ingrediente del catálogo común a todos los usuarios. Ver doc/COCINA.md.
+ */
 #[ORM\Entity(repositoryClass: IngredienteRepository::class)]
-//#[ORM\Table(name: "rec-ingrediente")]
+#[UniqueEntity(fields: ['nombre'], message: 'Ya existe un ingrediente con ese nombre.')]
 class Ingrediente
 {
+    public const MAX_LONGITUD = 255;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
-    #[ORM\Column(type: 'integer')]
-    private $id;
+    #[ORM\Column]
+    private ?int $id = null;
 
-    #[ORM\Column(type: 'string', length: 255, unique: true)]
-    private $nombre;
+    #[ORM\Column(length: self::MAX_LONGITUD, unique: true)]
+    #[Assert\NotBlank]
+    #[Assert\Length(max: self::MAX_LONGITUD)]
+    private ?string $nombre = null;
 
-    #[ORM\ManyToMany(targetEntity: Receta::class, mappedBy: 'ingredientes')]
-    //#[ORM\JoinTable(name: "rec-receta")]
-    private $recetas;
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $notas = null;
 
-    #[ORM\Column(type: 'text', nullable: true)]
-    private $notas;
+    /**
+     * Líneas de receta que usan el ingrediente.
+     *
+     * @var Collection<int, RecetaIngrediente>
+     */
+    #[ORM\OneToMany(targetEntity: RecetaIngrediente::class, mappedBy: 'ingrediente')]
+    private Collection $usos;
 
-    public function __construct()
+    public function __construct(?string $nombre = null)
     {
-        $this->recetas = new ArrayCollection();
+        $this->usos = new ArrayCollection();
+        if ($nombre !== null) {
+            $this->setNombre($nombre);
+        }
     }
 
-    // toString
     public function __toString(): string
     {
-        return $this->nombre;
+        return (string) $this->nombre;
+    }
+
+    /**
+     * Limpia un nombre escrito por el usuario: sin caracteres de control,
+     * espacios simples y sin espacios al principio ni al final.
+     */
+    public static function normalizarNombre(string $nombre): string
+    {
+        $nombre = (string) preg_replace('/\p{C}/u', '', $nombre);
+
+        return trim((string) preg_replace('/\s+/u', ' ', $nombre));
     }
 
     public function getId(): ?int
@@ -47,34 +74,9 @@ class Ingrediente
         return $this->nombre;
     }
 
-    public function setNombre(string $nombre): self
+    public function setNombre(string $nombre): static
     {
-        $this->nombre = $nombre;
-
-        return $this;
-    }
-
-    /**
-     * @return Collection<int, Receta>
-     */
-    public function getRecetas(): Collection
-    {
-        return $this->recetas;
-    }
-
-    public function addReceta(Receta $receta): self
-    {
-        if (!$this->recetas->contains($receta)) {
-            $this->recetas[] = $receta;
-            //$receta->addIngrediente($this);
-        }
-
-        return $this;
-    }
-
-    public function removeReceta(Receta $receta): self
-    {
-        $this->recetas->removeElement($receta);
+        $this->nombre = self::normalizarNombre($nombre);
 
         return $this;
     }
@@ -84,10 +86,40 @@ class Ingrediente
         return $this->notas;
     }
 
-    public function setNotas(?string $notas): self
+    public function setNotas(?string $notas): static
     {
         $this->notas = $notas;
 
         return $this;
+    }
+
+    /**
+     * @return Collection<int, RecetaIngrediente>
+     */
+    public function getUsos(): Collection
+    {
+        return $this->usos;
+    }
+
+    public function estaEnUso(): bool
+    {
+        return !$this->usos->isEmpty();
+    }
+
+    /**
+     * Recetas distintas que usan el ingrediente.
+     *
+     * @return Receta[]
+     */
+    public function getRecetas(): array
+    {
+        $recetas = [];
+        foreach ($this->usos as $uso) {
+            if ($receta = $uso->getReceta()) {
+                $recetas[spl_object_id($receta)] = $receta;
+            }
+        }
+
+        return array_values($recetas);
     }
 }

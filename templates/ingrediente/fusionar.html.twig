@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Fusionar {{ ingrediente.nombre }}{% endblock %}
+
+{% block body %}
+    <h2>Fusionar «{{ ingrediente.nombre }}»</h2>
+
+    <div class="card">
+        <div class="card-body">
+            <p>
+                Las recetas que usan <strong>{{ ingrediente.nombre }}</strong>
+                ({{ totalRecetas }} {{ totalRecetas == 1 ? 'receta' : 'recetas' }}) pasarán a usar el ingrediente que elijas,
+                con sus mismas cantidades. Después, «{{ ingrediente.nombre }}» se borrará del catálogo.
+            </p>
+            {% if ingrediente.notas %}
+                <p class="small text-muted">Sus notas se añadirán a las del ingrediente que se conserva.</p>
+            {% endif %}
+
+            {{ form_start(form, {attr: {id: 'form-fusionar'}}) }}
+                {{ form_row(form.destino) }}
+                <button class="btn btn-warning" onclick="return confirm('La fusión no se puede deshacer. ¿Continuar?');">
+                    <i class="fas fa-compress-alt"></i> Fusionar y borrar «{{ ingrediente.nombre }}»
+                </button>
+            {{ form_end(form) }}
+        </div>
+    </div>
+
+    <a href="{{ path('app_ingrediente_show', {id: ingrediente.id}) }}" class="btn btn-secondary">Cancelar</a>
+{% endblock %}

@@ -6,3 +6,6 @@
         </span>
     {%- endif -%}
 {% endmacro %}
+
+{# Cantidad sin ceros decimales sobrantes: 0,5 · 200 · 1,25 #}
+{% macro numero(n) %}{{- n|number_format(2, ',', '.')|trim('0', 'right')|trim(',', 'right') -}}{% endmacro %}

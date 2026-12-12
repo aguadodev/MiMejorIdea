@@ -1,4 +1,150 @@
+{# Fila de ingrediente (también se usa como prototipo para añadir nuevas) #}
+{% macro linea(campo) %}
+    <div class="row g-2 align-items-start fila-coleccion border-bottom pb-2 mb-2">
+        <div class="col-4 col-md-2">{{ form_widget(campo.cantidad) }}{{ form_errors(campo.cantidad) }}</div>
+        <div class="col-8 col-md-2">{{ form_widget(campo.unidad) }}{{ form_errors(campo.unidad) }}</div>
+        <div class="col-12 col-md-4">{{ form_widget(campo.ingrediente) }}{{ form_errors(campo.ingrediente) }}</div>
+        <div class="col-10 col-md-3">{{ form_widget(campo.nota) }}{{ form_errors(campo.nota) }}</div>
+        <div class="col-2 col-md-1 text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm" data-quitar title="Quitar ingrediente"><i class="fas fa-trash"></i></button>
+        </div>
+    </div>
+{% endmacro %}
+
+{# Fila de enlace #}
+{% macro enlace(campo) %}
+    <div class="row g-2 align-items-start fila-coleccion border-bottom pb-2 mb-2">
+        <div class="col-12 col-md-2">{{ form_widget(campo.tipo) }}{{ form_errors(campo.tipo) }}</div>
+        <div class="col-12 col-md-5">{{ form_widget(campo.url) }}{{ form_errors(campo.url) }}</div>
+        <div class="col-10 col-md-4">{{ form_widget(campo.descripcion) }}{{ form_errors(campo.descripcion) }}</div>
+        <div class="col-2 col-md-1 text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm" data-quitar title="Quitar enlace"><i class="fas fa-trash"></i></button>
+        </div>
+    </div>
+{% endmacro %}
+
+{# Siguiente índice libre de una colección (tras borrar filas puede haber huecos) #}
+{% macro indice(coleccion) %}{{ coleccion|length > 0 ? (coleccion|last).vars.name + 1 : 0 }}{% endmacro %}
+
+{% import _self as m %}
+
+{# Sugerencias del catálogo para el campo "ingrediente" de cada fila #}
+<datalist id="{{ constant('App\\Form\\RecetaIngredienteType::DATALIST') }}">
+    {% for nombre in catalogo %}<option value="{{ nombre }}"></option>{% endfor %}
+</datalist>
+
 {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn">{{ button_label|default('Guardar') }}</button>
+    {{ form_errors(form) }}
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">Datos de la receta</div></div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">{{ form_row(form.titulo) }}</div>
+                <div class="col-md-4">{{ form_row(form.tipo) }}</div>
+            </div>
+            <div class="row">
+                <div class="col-6 col-md-3">{{ form_row(form.raciones) }}</div>
+                <div class="col-6 col-md-3">{{ form_row(form.tiempoPreparacion) }}</div>
+                <div class="col-6 col-md-3">{{ form_row(form.tiempoCoccion) }}</div>
+                <div class="col-6 col-md-3">{{ form_row(form.dificultad) }}</div>
+            </div>
+            {{ form_row(form.etiquetas) }}
+            {{ form_row(form.visibilidad) }}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">{{ form_label(form.lineas) }}</div></div>
+        <div class="card-body">
+            <p class="text-muted small mb-2">
+                Elige un ingrediente de la lista o escribe uno nuevo: se añadirá al catálogo al guardar.
+                La cantidad es opcional (p. ej. «sal» sin cantidad y nota «al gusto»). Admite decimales con coma: 0,5.
+            </p>
+            {{ form_errors(form.lineas) }}
+            <div class="d-none d-md-flex row g-2 small text-muted fw-bold mb-1">
+                <div class="col-md-2">Cantidad</div><div class="col-md-2">Unidad</div><div class="col-md-4">Ingrediente</div><div class="col-md-3">Nota</div>
+            </div>
+            <div id="receta-lineas" data-coleccion
+                 data-prototype="{{ m.linea(form.lineas.vars.prototype)|e('html_attr') }}"
+                 data-index="{{ m.indice(form.lineas)|trim }}">
+                {% for linea in form.lineas %}
+                    {{ m.linea(linea) }}
+                {% endfor %}
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-anadir="receta-lineas"><i class="fas fa-plus"></i> Añadir ingrediente</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            {{ form_row(form.elaboracion) }}
+            {{ form_row(form.notas) }}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">{{ form_label(form.enlaces) }}</div></div>
+        <div class="card-body">
+            <p class="text-muted small">La receta original, un vídeo... Los vídeos de YouTube se verán en la ficha.</p>
+            {{ form_errors(form.enlaces) }}
+            <div id="receta-enlaces" data-coleccion
+                 data-prototype="{{ m.enlace(form.enlaces.vars.prototype)|e('html_attr') }}"
+                 data-index="{{ m.indice(form.enlaces)|trim }}">
+                {% for enlace in form.enlaces %}
+                    {{ m.enlace(enlace) }}
+                {% endfor %}
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-anadir="receta-enlaces"><i class="fas fa-plus"></i> Añadir enlace</button>
+        </div>
+    </div>
+
+    {# Por si alguna colección queda vacía #}
+    {% do form.lineas.setRendered %}
+    {% do form.enlaces.setRendered %}
+
+    <button class="btn btn-primary"><i class="fas fa-save"></i> {{ button_label|default('Guardar') }}</button>
 {{ form_end(form) }}
+
+<script>
+    (() => {
+        // Añadir y quitar filas de las colecciones (ingredientes y enlaces)
+        const anadir = (contenedor) => {
+            const index = Number(contenedor.dataset.index);
+            const plantilla = document.createElement('template');
+            plantilla.innerHTML = contenedor.dataset.prototype.replace(/__name__/g, index).trim();
+            contenedor.appendChild(plantilla.content);
+            contenedor.dataset.index = index + 1;
+            return contenedor.lastElementChild;
+        };
+
+        document.querySelectorAll('[data-anadir]').forEach((boton) => boton.addEventListener('click', () => {
+            const fila = anadir(document.getElementById(boton.dataset.anadir));
+            fila.querySelector('input')?.focus();
+        }));
+
+        document.querySelectorAll('[data-coleccion]').forEach((contenedor) => {
+            contenedor.addEventListener('click', (e) => {
+                const boton = e.target.closest('[data-quitar]');
+                if (boton) {
+                    boton.closest('.fila-coleccion').remove();
+                }
+            });
+        });
+
+        // Receta nueva: empieza con unas filas de ingredientes vacías
+        const lineas = document.getElementById('receta-lineas');
+        if (lineas.children.length === 0) {
+            for (let i = 0; i < 3; i++) anadir(lineas);
+        }
+
+        // Intro en una fila de ingrediente crea la siguiente, en vez de enviar el formulario
+        lineas.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+            e.preventDefault();
+            const fila = e.target.closest('.fila-coleccion');
+            const siguiente = fila.nextElementSibling ?? anadir(lineas);
+            siguiente.querySelector('input')?.focus();
+        });
+    })();
+</script>

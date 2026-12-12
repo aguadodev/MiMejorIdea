@@ -2,60 +2,115 @@
 
 {% block title %}Recetas{% endblock %}
 
-{% block stylesheets %}
-{{ parent() }}
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.12.1/css/jquery.dataTables.min.css">
-{% endblock %}
-
-{% block javascripts %}
-{{ parent() }}
-    <script src="https://cdn.datatables.net/1.12.1/js/jquery.dataTables.min.js"></script>
-
-    <script>
-    $(document).ready( function () {
-        $('#recetas').DataTable( {
-        language: {
-            url: '//cdn.datatables.net/plug-ins/1.12.1/i18n/es-ES.json'
-        }
-    } );
-    } );
-    </script>
-
-{% endblock %}    
+{# Cabecera de columna que ordena el listado conservando los filtros actuales #}
+{% macro columna(titulo, campo, orden, direccion) %}
+    {% set activa = orden == campo %}
+    {% set nuevaDireccion = activa and direccion == 'asc' ? 'desc' : 'asc' %}
+    <a href="{{ path('app_receta_index', app.request.query.all|merge({orden: campo, direccion: nuevaDireccion})) }}"
+       class="text-reset text-decoration-none text-nowrap">
+        {{ titulo }}
+        {% if activa %}<i class="fas fa-sort-{{ direccion == 'asc' ? 'up' : 'down' }}"></i>{% else %}<i class="fas fa-sort text-muted"></i>{% endif %}
+    </a>
+{% endmacro %}
 
 {% block body %}
-    <h2>Recetas</h2>
+    {% import _self as m %}
+    {% import '_macros.html.twig' as t %}
 
-    <table class="table" id="recetas">
-        <thead>
-            <tr>
-                <th>Título</th>
-                {#<th>Notas</th>#}
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for recetum in recetas %}
-            <tr>
-                <td>
-                    <a href="{{ path('app_receta_show', {'id': recetum.id}) }}">{{ recetum.titulo }}</a>
-                </td>
-                {#<td>{{ recetum.notas }}</td>#}
-                <td>
-                    {#<a href="{{ path('app_menu_new', {fechaHora: 0, receta: recetum.id}) }}" class="button primary small">+Menú</a>#}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+        <h2 class="mb-0"><i class="fas fa-blender"></i> Recetas</h2>
+        {% if is_granted('ROLE_USER') %}
+            <a href="{{ path('app_receta_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nueva receta</a>
+        {% endif %}
+    </div>
 
-                    {% if is_granted('ROLE_USER') and app.user == recetum.user or is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_receta_edit', {'id': recetum.id}) }}" class="button primary small">Editar</a>
+    {# FILTROS #}
+    <div class="card mb-3">
+        <div class="card-body">
+            {{ form_start(filtro, {attr: {class: 'row g-2 align-items-end'}}) }}
+                <div class="col-12 col-md-6 col-lg-4">{{ form_row(filtro.q) }}</div>
+                {% if filtro.ambito is defined %}
+                    <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.ambito) }}</div>
+                {% endif %}
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.ingrediente) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.etiqueta) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.tipo) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.tiempoMax) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.dificultad) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.orden) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.direccion) }}</div>
+                <div class="col-12 col-lg-auto mb-3">
+                    <button class="btn btn-primary"><i class="fas fa-filter"></i> Filtrar</button>
+                    {% if hayFiltros %}
+                        <a href="{{ path('app_receta_index') }}" class="btn btn-outline-secondary">Quitar filtros</a>
                     {% endif %}
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="4">No hay datos</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+                </div>
+            {{ form_end(filtro) }}
+        </div>
+    </div>
 
-    <a href="{{ path('app_receta_new') }}" class="button primary">Crear Nueva Receta</a>
+    <p class="text-muted small">{{ recetas|length }} {{ recetas|length == 1 ? 'receta' : 'recetas' }}</p>
+
+    {# LISTADO #}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="recetas">
+            <thead>
+                <tr>
+                    <th>{{ m.columna('Título', 'titulo', orden, direccion) }}</th>
+                    <th>{{ m.columna('Tipo', 'tipo', orden, direccion) }}</th>
+                    <th>{{ m.columna('Tiempo', 'tiempo', orden, direccion) }}</th>
+                    <th>{{ m.columna('Dificultad', 'dificultad', orden, direccion) }}</th>
+                    <th class="text-center">Ingredientes</th>
+                    <th>Etiquetas</th>
+                    <th>{{ m.columna('Modificada', 'actualizado', orden, direccion) }}</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for receta in recetas %}
+                {% set mia = receta.esPropietario(app.user) %}
+                <tr>
+                    <td>
+                        <a href="{{ path('app_receta_show', {id: receta.id}) }}" class="fw-bold">{{ receta.titulo }}</a>
+                        {% if not mia %}
+                            <div class="small text-muted"><i class="fas fa-user"></i> {{ receta.user.username ?? 'Otro usuario' }}</div>
+                        {% else %}
+                            <i class="{{ receta.visibilidad.icono }} text-muted small" title="{{ receta.visibilidad.label }}"></i>
+                        {% endif %}
+                    </td>
+                    <td class="small">{{ receta.tipo ? receta.tipo.label }}</td>
+                    <td class="text-nowrap small">
+                        {% if receta.tiempoTotal is not null %}<i class="far fa-clock"></i> {{ receta.tiempoTotal }} min{% endif %}
+                    </td>
+                    <td>{{ t.estrellas(receta.dificultad) }}</td>
+                    <td class="text-center">{{ receta.lineas|length ?: '' }}</td>
+                    <td>
+                        {% for etiqueta in receta.etiquetas %}
+                            <a href="{{ path('app_receta_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
+                        {% endfor %}
+                    </td>
+                    <td class="small text-nowrap">{{ receta.updatedAt|date('d/m/Y') }}</td>
+                    <td class="text-nowrap">
+                        <a href="{{ path('app_receta_cocina', {id: receta.id}) }}" class="btn btn-sm btn-outline-success" title="Vista de cocina"><i class="fas fa-utensils"></i></a>
+                        {% if is_granted('RECETA_EDIT', receta) %}
+                            <a href="{{ path('app_receta_edit', {id: receta.id}) }}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">
+                        {% if hayFiltros %}
+                            Ninguna receta coincide con los filtros.
+                        {% elseif is_granted('ROLE_USER') %}
+                            Todavía no hay recetas. <a href="{{ path('app_receta_new') }}">Añade la primera</a>.
+                        {% else %}
+                            No hay recetas públicas todavía.
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

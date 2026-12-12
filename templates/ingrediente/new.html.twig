@@ -1,11 +1,19 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}New Ingrediente{% endblock %}
+{% block title %}Nuevo ingrediente{% endblock %}
 
 {% block body %}
-    <h1>Create new Ingrediente</h1>
+    <h2>Nuevo ingrediente</h2>
 
-    {{ include('ingrediente/_form.html.twig') }}
+    <div class="card">
+        <div class="card-body">
+            <p class="text-muted small">
+                El catálogo es común a todos. Antes de añadir uno, comprueba en el listado que no exista con otro nombre.
+                También se añaden solos al escribirlos en una receta.
+            </p>
+            {{ include('ingrediente/_form.html.twig', {button_label: 'Añadir'}) }}
+        </div>
+    </div>
 
-    <a href="{{ path('app_ingrediente_index') }}">back to list</a>
+    <a href="{{ path('app_ingrediente_index') }}" class="btn btn-secondary">Volver a los ingredientes</a>
 {% endblock %}

@@ -1,0 +1,70 @@
+{#
+    Lista de ingredientes con selector de raciones. Se usa en la ficha y en la
+    vista de cocina. Cada cantidad lleva su valor base en data-cantidad y el
+    script la recalcula al cambiar las raciones.
+#}
+{% import '_macros.html.twig' as m %}
+
+{% if receta.raciones %}
+    <div class="selector-raciones d-flex align-items-center gap-2 mb-2" data-raciones-base="{{ receta.raciones }}">
+        <span>Raciones:</span>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-raciones-paso="-1" aria-label="Menos raciones">−</button>
+        <input type="number" class="form-control form-control-sm text-center" style="width: 4.5em" min="1" max="100"
+               value="{{ receta.raciones }}" data-raciones aria-label="Número de raciones">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-raciones-paso="1" aria-label="Más raciones">+</button>
+    </div>
+{% endif %}
+
+{% if receta.lineas is empty %}
+    <p class="text-muted">Sin ingredientes.</p>
+{% else %}
+    <ul class="lista-ingredientes list-unstyled mb-0">
+        {% for linea in receta.lineas %}
+            {% set c = linea.cantidadNumero %}
+            <li class="py-1 border-bottom">
+                {% if c is not null %}
+                    <strong class="text-nowrap">
+                        <span data-cantidad="{{ c }}">{{ m.numero(c) }}</span>
+                        {%- if linea.unidad and linea.unidad.value != 'ud' %}
+                            <span data-unidad-1="{{ linea.unidad.abreviatura(1) }}" data-unidad-n="{{ linea.unidad.abreviatura(2) }}">{{ linea.unidad.abreviatura(c) }}</span>
+                        {%- endif -%}
+                    </strong>
+                {% elseif linea.unidad %}
+                    <strong>{{ linea.unidad.label }}</strong>
+                {% endif %}
+                {{ linea.ingrediente.nombre }}
+                {%- if linea.nota %}<span class="text-muted">, {{ linea.nota }}</span>{% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}
+
+<script>
+    (() => {
+        const selector = document.currentScript.parentElement.querySelector('[data-raciones-base]');
+        if (!selector) return;
+        const base = Number(selector.dataset.racionesBase);
+        const entrada = selector.querySelector('[data-raciones]');
+        const formato = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+        const contenedor = selector.parentElement;
+
+        const recalcular = () => {
+            const raciones = Math.min(100, Math.max(1, Number(entrada.value) || base));
+            const factor = raciones / base;
+            contenedor.querySelectorAll('[data-cantidad]').forEach((el) => {
+                const valor = Number(el.dataset.cantidad) * factor;
+                el.textContent = formato.format(valor);
+                const unidad = el.nextElementSibling;
+                if (unidad?.dataset.unidad1) {
+                    unidad.textContent = Math.abs(valor - 1) < 0.0001 ? unidad.dataset.unidad1 : unidad.dataset.unidadN;
+                }
+            });
+        };
+
+        entrada.addEventListener('input', recalcular);
+        selector.querySelectorAll('[data-raciones-paso]').forEach((b) => b.addEventListener('click', () => {
+            entrada.value = Math.min(100, Math.max(1, (Number(entrada.value) || base) + Number(b.dataset.racionesPaso)));
+            recalcular();
+        }));
+    })();
+</script>

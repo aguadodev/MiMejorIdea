@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Enum\TemaEnlaceTipo;
 use App\Repository\TemaEnlaceRepository;
+use App\Util\YouTube;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -90,36 +91,11 @@ class TemaEnlace
     }
 
     /**
-     * Identificador del vídeo si la URL es de YouTube (youtube.com/watch?v=,
-     * youtu.be/, /shorts/, /embed/, /live/); null en otro caso.
-     *
-     * Sólo devuelve identificadores con el formato de YouTube (11 caracteres
-     * [A-Za-z0-9_-]), por lo que es seguro usarlo para construir el iframe.
+     * Identificador del vídeo si la URL es de YouTube; null en otro caso.
      */
     public function getYoutubeId(): ?string
     {
-        if ($this->url === null) {
-            return null;
-        }
-
-        $partes = parse_url($this->url);
-        $host = strtolower($partes['host'] ?? '');
-        $host = preg_replace('/^(www\.|m\.|music\.)/', '', $host);
-        $ruta = $partes['path'] ?? '';
-        $id = null;
-
-        if ($host === 'youtu.be') {
-            $id = explode('/', ltrim($ruta, '/'))[0] ?? null;
-        } elseif ($host === 'youtube.com' || $host === 'youtube-nocookie.com') {
-            if ($ruta === '/watch') {
-                parse_str($partes['query'] ?? '', $query);
-                $id = \is_string($query['v'] ?? null) ? $query['v'] : null;
-            } elseif (preg_match('#^/(?:shorts|embed|live|v)/([^/?]+)#', $ruta, $m)) {
-                $id = $m[1];
-            }
-        }
-
-        return ($id !== null && preg_match('/^[A-Za-z0-9_-]{11}$/', $id)) ? $id : null;
+        return YouTube::id($this->url);
     }
 
     /**
@@ -127,10 +103,6 @@ class TemaEnlace
      */
     public function getEtiquetaVisible(): string
     {
-        if ($this->descripcion) {
-            return $this->descripcion;
-        }
-
-        return (string) (parse_url((string) $this->url, \PHP_URL_HOST) ?: $this->url);
+        return YouTube::etiqueta($this->url, $this->descripcion);
     }
 }

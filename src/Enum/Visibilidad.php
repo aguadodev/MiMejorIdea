@@ -3,11 +3,12 @@
 namespace App\Enum;
 
 /**
- * Quién puede ver un tema además de su propietario (siempre en sólo lectura).
+ * Quién puede ver un contenido (tema, receta...) además de su propietario,
+ * siempre en sólo lectura.
  *
- * El campo "Otros datos" (notas) es siempre privado: sólo lo ve el propietario.
+ * Las notas privadas (p. ej. "Otros datos" de un tema) sólo las ve el propietario.
  */
-enum TemaVisibilidad: string
+enum Visibilidad: string
 {
     case PRIVADO = 'privado';
     /** Visible para cualquier usuario registrado. */

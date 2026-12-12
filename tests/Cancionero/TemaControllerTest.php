@@ -6,7 +6,7 @@ use App\Entity\Tema;
 use App\Entity\TemaEtiqueta;
 use App\Entity\User;
 use App\Enum\TemaEstado;
-use App\Enum\TemaVisibilidad;
+use App\Enum\Visibilidad;
 use App\Tests\DatabaseWebTestCase;
 
 /**
@@ -40,7 +40,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
 
     public function testTemaCompartidoSePuedeVerPeroNoModificar(): void
     {
-        $tema = $this->crearTema($this->crearUsuario('autor@example.test', 'autora'), 'Compartido', TemaVisibilidad::COMPARTIDO);
+        $tema = $this->crearTema($this->crearUsuario('autor@example.test', 'autora'), 'Compartido', Visibilidad::COMPARTIDO);
         $this->client->loginUser($this->crearUsuario('otro@example.test'));
 
         $this->client->request('GET', '/tema/' . $tema->getId());
@@ -58,10 +58,10 @@ final class TemaControllerTest extends DatabaseWebTestCase
     public function testVisitanteAnonimoSoloVeTemasPublicos(): void
     {
         $autor = $this->crearUsuario('autor@example.test', 'autora');
-        $publico = $this->crearTema($autor, 'Público', TemaVisibilidad::PUBLICO, etiquetas: ['Rock']);
+        $publico = $this->crearTema($autor, 'Público', Visibilidad::PUBLICO, etiquetas: ['Rock']);
         $publico->setAdaptacion('<pre>G D Em C</pre>');
         $this->em->flush();
-        $registrados = $this->crearTema($autor, 'Sólo registrados', TemaVisibilidad::COMPARTIDO);
+        $registrados = $this->crearTema($autor, 'Sólo registrados', Visibilidad::COMPARTIDO);
         $privado = $this->crearTema($autor, 'Privado');
 
         $this->client->request('GET', '/tema/' . $publico->getId());
@@ -86,7 +86,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
     public function testOtrosDatosSoloLosVeElPropietario(): void
     {
         $autor = $this->crearUsuario('autor@example.test');
-        $tema = $this->crearTema($autor, 'Con notas', TemaVisibilidad::PUBLICO);
+        $tema = $this->crearTema($autor, 'Con notas', Visibilidad::PUBLICO);
         $tema->setNotas('<p>Nota muy personal</p>');
         $this->em->flush();
         $url = '/tema/' . $tema->getId();
@@ -142,7 +142,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
     public function testAtrilRespetaLaVisibilidad(): void
     {
         $autor = $this->crearUsuario('autor@example.test');
-        $publico = $this->crearTema($autor, 'Público', TemaVisibilidad::PUBLICO);
+        $publico = $this->crearTema($autor, 'Público', Visibilidad::PUBLICO);
         $privado = $this->crearTema($autor, 'Privado');
 
         $this->client->request('GET', '/tema/' . $publico->getId() . '/atril');
@@ -170,7 +170,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
             'cejilla' => '0',
             'dificultad' => '2',
             'estado' => TemaEstado::APRENDIENDO->value,
-            'visibilidad' => TemaVisibilidad::COMPARTIDO->value,
+            'visibilidad' => Visibilidad::COMPARTIDO->value,
             'etiquetas' => 'Rock, Los del Garaje,rock ,  ',
             'enlaces' => [
                 ['tipo' => 'video', 'url' => 'https://www.youtube.com/watch?v=IXdNnw99-Ic', 'descripcion' => 'Original'],
@@ -317,8 +317,8 @@ final class TemaControllerTest extends DatabaseWebTestCase
         $yo = $this->crearUsuario('yo@example.test');
         $otro = $this->crearUsuario('otro@example.test');
         $this->crearTema($yo, 'Mío privado');
-        $this->crearTema($otro, 'Ajeno compartido', TemaVisibilidad::COMPARTIDO);
-        $this->crearTema($otro, 'Ajeno público', TemaVisibilidad::PUBLICO);
+        $this->crearTema($otro, 'Ajeno compartido', Visibilidad::COMPARTIDO);
+        $this->crearTema($otro, 'Ajeno público', Visibilidad::PUBLICO);
         $this->crearTema($otro, 'Ajeno privado');
         $this->client->loginUser($yo);
 
@@ -431,7 +431,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
     private function crearTema(
         User $propietario,
         string $titulo,
-        TemaVisibilidad $visibilidad = TemaVisibilidad::PRIVADO,
+        Visibilidad $visibilidad = Visibilidad::PRIVADO,
         ?string $autor = null,
         ?string $tonalidad = null,
         ?int $dificultad = null,

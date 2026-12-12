@@ -1,4 +1,5 @@
-<form method="post" action="{{ path('app_receta_delete', {'id': recetum.id}) }}" onsubmit="return confirm('Are you sure you want to delete this item?');">
-    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ recetum.id) }}">
-    <button class="btn">Borrar</button>
+<form method="post" action="{{ path('app_receta_delete', {id: receta.id}) }}" class="d-inline"
+      onsubmit="return confirm('¿Seguro que quieres borrar «{{ receta.titulo|e('js') }}»? No se puede deshacer.');">
+    <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ receta.id) }}">
+    <button class="btn btn-outline-danger"><i class="fas fa-trash"></i> Borrar</button>
 </form>

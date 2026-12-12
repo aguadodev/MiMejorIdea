@@ -1,17 +1,16 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Nueva Receta{% endblock %}
+{% block title %}Nueva receta{% endblock %}
 
 {% block body %}
-    <h2>Crear Nueva Receta</h2>
+    <h2>Nueva receta</h2>
 
     {{ include('receta/_form.html.twig') }}
 
-    <a href="{{ path('app_receta_index') }}" class="button primary">Volver al listado</a>
+    <a href="{{ path('app_receta_index') }}" class="btn btn-secondary mt-3">Volver a las recetas</a>
 {% endblock %}
-
 
 {% block javascripts %}
     {{ parent() }}
-    {% include '_tinymce.html' with {'selector': 'receta_notas'} %}
-{% endblock %} 
+    {{ include('receta/_tinymce.html.twig') }}
+{% endblock %}

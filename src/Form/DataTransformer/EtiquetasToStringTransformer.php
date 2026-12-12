@@ -2,21 +2,21 @@
 
 namespace App\Form\DataTransformer;
 
-use App\Entity\TemaEtiqueta;
+use App\Entity\EtiquetaInterface;
 use App\Entity\User;
-use App\Repository\TemaEtiquetaRepository;
+use App\Repository\EtiquetaRepositoryInterface;
 use Symfony\Component\Form\DataTransformerInterface;
 use Symfony\Component\Form\Exception\TransformationFailedException;
 
 /**
- * Convierte la colección de etiquetas de un tema en texto separado por comas
+ * Convierte la colección de etiquetas (de un tema, de una receta...) en texto separado por comas
  * ("rock, Los del Garaje, acústico") y viceversa.
  *
  * Al enviar el formulario reutiliza las etiquetas que el usuario ya tiene
  * (sin distinguir mayúsculas) y crea las nuevas, que se persisten en cascada
- * al guardar el tema.
+ * al guardar el contenido.
  *
- * @implements DataTransformerInterface<iterable<TemaEtiqueta>, string>
+ * @implements DataTransformerInterface<iterable<EtiquetaInterface>, string>
  */
 final class EtiquetasToStringTransformer implements DataTransformerInterface
 {
@@ -24,7 +24,7 @@ final class EtiquetasToStringTransformer implements DataTransformerInterface
     private const MAX_ETIQUETAS = 20;
 
     public function __construct(
-        private readonly TemaEtiquetaRepository $repository,
+        private readonly EtiquetaRepositoryInterface $repository,
         private readonly User $user,
     ) {
     }
@@ -44,7 +44,7 @@ final class EtiquetasToStringTransformer implements DataTransformerInterface
     }
 
     /**
-     * @return TemaEtiqueta[]
+     * @return EtiquetaInterface[]
      */
     public function reverseTransform(mixed $value): array
     {
@@ -60,10 +60,10 @@ final class EtiquetasToStringTransformer implements DataTransformerInterface
                 continue;
             }
 
-            if (mb_strlen($nombre) > TemaEtiqueta::MAX_LONGITUD) {
+            if (mb_strlen($nombre) > EtiquetaInterface::MAX_LONGITUD) {
                 $error = new TransformationFailedException(sprintf('Etiqueta demasiado larga: "%s"', $nombre));
                 $error->setInvalidMessage('Cada etiqueta puede tener como máximo {{ max }} caracteres.', [
-                    '{{ max }}' => TemaEtiqueta::MAX_LONGITUD,
+                    '{{ max }}' => EtiquetaInterface::MAX_LONGITUD,
                 ]);
                 throw $error;
             }
@@ -74,12 +74,12 @@ final class EtiquetasToStringTransformer implements DataTransformerInterface
             }
 
             $etiquetas[$clave] = $this->repository->findOneByUserAndNombre($this->user, $nombre)
-                ?? new TemaEtiqueta($this->user, $nombre);
+                ?? $this->repository->crearEtiqueta($this->user, $nombre);
         }
 
         if (\count($etiquetas) > self::MAX_ETIQUETAS) {
             $error = new TransformationFailedException('Demasiadas etiquetas.');
-            $error->setInvalidMessage('Puedes asignar como máximo {{ max }} etiquetas a un tema.', [
+            $error->setInvalidMessage('Puedes asignar como máximo {{ max }} etiquetas.', [
                 '{{ max }}' => self::MAX_ETIQUETAS,
             ]);
             throw $error;

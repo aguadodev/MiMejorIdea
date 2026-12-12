@@ -37,12 +37,32 @@
               </li>
 
 
-      {# RECETAS EN PRUEBAS #}
+			{# COCINA: ver doc/COCINA.md #}
               <li class="nav-item">
-                <a href="{{ path('app_receta_index') }}">
+                <a data-bs-toggle="collapse" href="#cocina">
                   <i class="fas fa-blender"></i>
-                  <p>Recetas</p>
+                  <p>Cocina</p>
+                  <span class="caret"></span>
                 </a>
+                <div class="collapse" id="cocina">
+                  <ul class="nav nav-collapse">
+                    <li>
+                      <a href="{{ path('app_receta_index') }}">
+                        <span class="sub-item">Recetas</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="{{ path('app_receta_new') }}">
+                        <span class="sub-item">Nueva receta</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="{{ path('app_ingrediente_index') }}">
+                        <span class="sub-item">Ingredientes</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
               </li>
 
 			{# CANCIONERO #}

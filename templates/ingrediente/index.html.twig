@@ -1,37 +1,98 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Ingrediente index{% endblock %}
+{% block title %}Ingredientes{% endblock %}
+
+{# Cabecera de columna que ordena el listado conservando los filtros actuales #}
+{% macro columna(titulo, campo, orden, direccion) %}
+    {% set activa = orden == campo %}
+    {% set nuevaDireccion = activa and direccion == 'asc' ? 'desc' : 'asc' %}
+    <a href="{{ path('app_ingrediente_index', app.request.query.all|merge({orden: campo, direccion: nuevaDireccion})) }}"
+       class="text-reset text-decoration-none text-nowrap">
+        {{ titulo }}
+        {% if activa %}<i class="fas fa-sort-{{ direccion == 'asc' ? 'up' : 'down' }}"></i>{% else %}<i class="fas fa-sort text-muted"></i>{% endif %}
+    </a>
+{% endmacro %}
 
 {% block body %}
-    <h1>Ingrediente index</h1>
+    {% import _self as m %}
+    {% set esAdmin = is_granted('ROLE_ADMIN') %}
 
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Nombre</th>
-                <th>Notas</th>
-                <th>actions</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for ingrediente in ingredientes %}
-            <tr>
-                <td>{{ ingrediente.id }}</td>
-                <td>{{ ingrediente.nombre }}</td>
-                <td>{{ ingrediente.notas }}</td>
-                <td>
-                    <a href="{{ path('app_ingrediente_show', {'id': ingrediente.id}) }}">show</a>
-                    <a href="{{ path('app_ingrediente_edit', {'id': ingrediente.id}) }}">edit</a>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="4">no records found</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-carrot"></i> Ingredientes</h2>
+        <div class="d-flex gap-2">
+            {% if esAdmin %}
+                <a href="{{ path('app_ingrediente_duplicados') }}" class="btn btn-outline-warning"><i class="fas fa-clone"></i> Posibles duplicados</a>
+            {% endif %}
+            {% if is_granted('ROLE_USER') %}
+                <a href="{{ path('app_ingrediente_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nuevo ingrediente</a>
+            {% endif %}
+        </div>
+    </div>
 
-    <a href="{{ path('app_ingrediente_new') }}">Create new</a>
+    {# FILTROS #}
+    <div class="card mb-3">
+        <div class="card-body">
+            {{ form_start(filtro, {attr: {class: 'row g-2 align-items-end'}}) }}
+                <div class="col-12 col-md-6 col-lg-4">{{ form_row(filtro.q) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.uso) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.orden) }}</div>
+                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.direccion) }}</div>
+                <div class="col-12 col-lg-auto mb-3">
+                    <button class="btn btn-primary"><i class="fas fa-filter"></i> Filtrar</button>
+                    {% if hayFiltros %}
+                        <a href="{{ path('app_ingrediente_index') }}" class="btn btn-outline-secondary">Quitar filtros</a>
+                    {% endif %}
+                </div>
+            {{ form_end(filtro) }}
+        </div>
+    </div>
+
+    <p class="text-muted small">
+        {{ filas|length }} {{ filas|length == 1 ? 'ingrediente' : 'ingredientes' }}.
+        La columna «Recetas» cuenta las recetas que puedes ver.
+    </p>
+
+    {# LISTADO #}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="ingredientes">
+            <thead>
+                <tr>
+                    <th>{{ m.columna('Nombre', 'nombre', orden, direccion) }}</th>
+                    <th class="text-center">{{ m.columna('Recetas', 'recetas', orden, direccion) }}</th>
+                    {% if esAdmin %}<th class="text-center" title="Todas las recetas, también las privadas de otros usuarios">En uso</th>{% endif %}
+                    <th>Notas</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for fila in filas %}
+                {% set ingrediente = fila.ingrediente %}
+                <tr>
+                    <td><a href="{{ path('app_ingrediente_show', {id: ingrediente.id}) }}" class="fw-bold">{{ ingrediente.nombre }}</a></td>
+                    <td class="text-center">
+                        {% if fila.recetas > 0 %}
+                            <a href="{{ path('app_receta_index', {ingrediente: ingrediente.id}) }}" title="Ver las recetas">{{ fila.recetas }}</a>
+                        {% else %}
+                            <span class="text-muted">0</span>
+                        {% endif %}
+                    </td>
+                    {% if esAdmin %}<td class="text-center small">{{ totales[ingrediente.id] ?? 0 }}</td>{% endif %}
+                    <td class="small text-muted">{{ ingrediente.notas|length > 80 ? ingrediente.notas|slice(0, 80) ~ '…' : ingrediente.notas }}</td>
+                    <td class="text-nowrap">
+                        {% if esAdmin %}
+                            <a href="{{ path('app_ingrediente_edit', {id: ingrediente.id}) }}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                            <a href="{{ path('app_ingrediente_fusionar', {id: ingrediente.id}) }}" class="btn btn-sm btn-outline-warning" title="Fusionar con otro"><i class="fas fa-compress-alt"></i></a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="{{ esAdmin ? 5 : 4 }}" class="text-center text-muted py-4">
+                        {{ hayFiltros ? 'Ningún ingrediente coincide con los filtros.' : 'Todavía no hay ingredientes.' }}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
 {% endblock %}

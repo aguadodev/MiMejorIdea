@@ -3,16 +3,17 @@
 namespace App\Repository;
 
 use App\Entity\Tema;
+use App\Entity\EtiquetaInterface;
 use App\Entity\TemaEtiqueta;
 use App\Entity\User;
-use App\Enum\TemaVisibilidad;
+use App\Enum\Visibilidad;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
  * @extends ServiceEntityRepository<TemaEtiqueta>
  */
-class TemaEtiquetaRepository extends ServiceEntityRepository
+class TemaEtiquetaRepository extends ServiceEntityRepository implements EtiquetaRepositoryInterface
 {
     public function __construct(ManagerRegistry $registry)
     {
@@ -22,6 +23,11 @@ class TemaEtiquetaRepository extends ServiceEntityRepository
     /**
      * Busca una etiqueta del usuario sin distinguir mayúsculas/minúsculas.
      */
+    public function crearEtiqueta(User $user, string $nombre): TemaEtiqueta
+    {
+        return new TemaEtiqueta($user, $nombre);
+    }
+
     public function findOneByUserAndNombre(User $user, string $nombre): ?TemaEtiqueta
     {
         return $this->createQueryBuilder('e')
@@ -64,7 +70,7 @@ class TemaEtiquetaRepository extends ServiceEntityRepository
             ->join('t.etiquetas', 'e')
             ->where('t.propietario = :user OR t.visibilidad IN (:compartido)')
             ->setParameter('user', $user)
-            ->setParameter('compartido', TemaVisibilidad::visiblesParaRegistrados())
+            ->setParameter('compartido', Visibilidad::visiblesParaRegistrados())
             ->getQuery()
             ->getSingleColumnResult();
 

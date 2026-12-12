@@ -1,13 +1,26 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit Ingrediente{% endblock %}
+{% block title %}Editar {{ ingrediente.nombre }}{% endblock %}
 
 {% block body %}
-    <h1>Edit Ingrediente</h1>
+    <h2>Editar ingrediente</h2>
 
-    {{ include('ingrediente/_form.html.twig', {'button_label': 'Update'}) }}
+    <div class="card">
+        <div class="card-body">
+            {% if totalRecetas > 0 %}
+                <div class="alert alert-warning">
+                    Lo usan {{ totalRecetas }} receta(s): el cambio de nombre se verá en todas.
+                    Si es un duplicado de otro ingrediente, mejor <a href="{{ path('app_ingrediente_fusionar', {id: ingrediente.id}) }}">fusiónalo</a>.
+                </div>
+            {% endif %}
+            {{ include('ingrediente/_form.html.twig') }}
+        </div>
+    </div>
 
-    <a href="{{ path('app_ingrediente_index') }}">back to list</a>
-
-    {{ include('ingrediente/_delete_form.html.twig') }}
+    <div class="d-flex gap-2">
+        <a href="{{ path('app_ingrediente_show', {id: ingrediente.id}) }}" class="btn btn-secondary">Volver</a>
+        {% if totalRecetas == 0 %}
+            {{ include('ingrediente/_delete_form.html.twig') }}
+        {% endif %}
+    </div>
 {% endblock %}

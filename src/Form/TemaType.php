@@ -5,7 +5,7 @@ namespace App\Form;
 use App\Entity\Tema;
 use App\Entity\User;
 use App\Enum\TemaEstado;
-use App\Enum\TemaVisibilidad;
+use App\Enum\Visibilidad;
 use App\Form\DataTransformer\EtiquetasToStringTransformer;
 use App\Repository\TemaEtiquetaRepository;
 use Symfony\Component\Form\AbstractType;
@@ -81,8 +81,8 @@ class TemaType extends AbstractType
                 'label' => 'Estado de aprendizaje',
             ])
             ->add('visibilidad', EnumType::class, [
-                'class' => TemaVisibilidad::class,
-                'choice_label' => fn (TemaVisibilidad $v) => $v->label(),
+                'class' => Visibilidad::class,
+                'choice_label' => fn (Visibilidad $v) => $v->label(),
                 'expanded' => true,
                 'help' => 'Quién puede consultar el tema (nunca modificarlo). Con «Todos», cualquiera con el enlace de la ficha, aunque no esté registrado.',
             ])

@@ -1,42 +1,123 @@
 {% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as t %}
 
-{% block title %}Receta{% endblock %}
+{% block title %}{{ receta.titulo }}{% endblock %}
 
 {% block body %}
-    <h2>Receta</h2>
-
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Título</th>
-                <td>{{ recetum.titulo }}</td>
-            </tr>
-            <tr>
-                <th>Ingredientes</th>
-                <td>
-                {% for ingrediente in recetum.ingredientes %} 
-                {{ ingrediente }},
+    <div class="d-flex flex-wrap align-items-start justify-content-between mb-3 gap-2">
+        <div>
+            <h2 class="mb-0">{{ receta.titulo }}</h2>
+            <div class="mt-1">
+                {% if receta.tipo %}<span class="badge bg-secondary">{{ receta.tipo.label }}</span>{% endif %}
+                {% for etiqueta in receta.etiquetas %}
+                    {% if app.user %}
+                        <a href="{{ path('app_receta_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
+                    {% else %}
+                        <span class="badge bg-info">{{ etiqueta.nombre }}</span>
+                    {% endif %}
                 {% endfor %}
-                </td>
-            </tr>            
-            <tr>
-                <th>Notas</th>
-                {# El HTML se sanea también al mostrarlo: protege el contenido guardado antes de existir el filtro #}
-                <td>{{ recetum.notas|default('')|sanitize_html('app.receta_sanitizer') }}</td>
-            </tr>
-        </tbody>
-    </table>
- 
-    {% if is_granted('ROLE_USER') %}
-        {% if app.user == recetum.user or is_granted('ROLE_ADMIN') %}
-            <p><a href="{{ path('app_receta_edit', {'id': recetum.id}) }}" class="button primary">Editar</a></p>
-            <p>{{ include('receta/_delete_form.html.twig') }}</p>
-        {% endif %}    
-        
-        {#<p><a href="{{ path('app_menu_new', {fechaHora: 0, receta: recetum.id}) }}" class="button primary">+Menú</a></p>#}
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ path('app_receta_cocina', {id: receta.id}) }}" class="btn btn-success" title="Para cocinar o imprimir"><i class="fas fa-utensils"></i> Vista de cocina</a>
+            {% if is_granted('RECETA_EDIT', receta) %}
+                <a href="{{ path('app_receta_edit', {id: receta.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Editar</a>
+            {% endif %}
+        </div>
+    </div>
 
+    {% if not receta.esPropietario(app.user) %}
+        <div class="alert alert-info">
+            <i class="fas fa-user"></i> Receta de <strong>{{ receta.user.username ?? 'otro usuario' }}</strong>.
+        </div>
     {% endif %}
-    
-    <p><a href="{{ path('app_receta_index') }}" class="button primary">Volver al listado</a></p>
-        
+
+    <div class="row">
+        <div class="col-lg-4 order-lg-2">
+            {# FICHA #}
+            <div class="card">
+                <div class="card-body">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            <tr><th>Raciones</th><td>{{ receta.raciones ?: '—' }}</td></tr>
+                            <tr><th>Preparación</th><td>{{ receta.tiempoPreparacion is not null ? receta.tiempoPreparacion ~ ' min' : '—' }}</td></tr>
+                            <tr><th>Cocción</th><td>{{ receta.tiempoCoccion is not null ? receta.tiempoCoccion ~ ' min' : '—' }}</td></tr>
+                            {% if receta.tiempoTotal is not null %}<tr><th>Total</th><td><strong>{{ receta.tiempoTotal }} min</strong></td></tr>{% endif %}
+                            <tr><th>Dificultad</th><td>{{ receta.dificultad ? t.estrellas(receta.dificultad) : '—' }}</td></tr>
+                            <tr><th>Visibilidad</th><td><i class="{{ receta.visibilidad.icono }}"></i> {{ receta.visibilidad.label }}</td></tr>
+                            <tr><th>Modificada</th><td>{{ receta.updatedAt|date('d/m/Y H:i') }}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {# INGREDIENTES #}
+            <div class="card">
+                <div class="card-header"><div class="card-title">Ingredientes</div></div>
+                <div class="card-body" id="receta-ingredientes">
+                    {{ include('receta/_ingredientes.html.twig') }}
+                </div>
+            </div>
+
+            {# ENLACES #}
+            {% if receta.otrosEnlaces %}
+                <div class="card">
+                    <div class="card-header"><div class="card-title">Enlaces</div></div>
+                    <ul class="list-group list-group-flush">
+                        {% for enlace in receta.otrosEnlaces %}
+                            <li class="list-group-item">
+                                <i class="{{ enlace.tipo.icono }} me-1" title="{{ enlace.tipo.label }}"></i>
+                                <a href="{{ enlace.url }}" target="_blank" rel="noopener noreferrer">{{ enlace.etiquetaVisible }}</a>
+                                <span class="small text-muted">({{ enlace.tipo.label }})</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="col-lg-8 order-lg-1">
+            {# ELABORACIÓN #}
+            <div class="card">
+                <div class="card-header"><div class="card-title">Elaboración</div></div>
+                <div class="card-body" id="receta-elaboracion">
+                    {% if receta.elaboracion %}
+                        {# Se sanea también al mostrar: protege el contenido guardado antes del filtro #}
+                        {{ receta.elaboracion|sanitize_html('app.receta_sanitizer') }}
+                    {% else %}
+                        <p class="text-muted">Sin elaboración todavía.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# NOTAS: privadas del autor #}
+            {% if receta.notas and receta.esPropietario(app.user) %}
+                <div class="card">
+                    <div class="card-header"><div class="card-title">Notas <span class="small text-muted">(sólo las ves tú)</span></div></div>
+                    <div class="card-body receta-notas">{{ receta.notas|sanitize_html('app.receta_sanitizer') }}</div>
+                </div>
+            {% endif %}
+
+            {# VÍDEOS #}
+            {% for video in receta.videosYoutube %}
+                <div class="card">
+                    <div class="ratio ratio-16x9">
+                        <iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtubeId }}"
+                                title="{{ video.etiquetaVisible }}" loading="lazy"
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen></iframe>
+                    </div>
+                    {% if video.descripcion %}<div class="card-body py-2 small">{{ video.descripcion }}</div>{% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a href="{{ path('app_receta_index') }}" class="btn btn-secondary">Volver a las recetas</a>
+        {% if is_granted('RECETA_DELETE', receta) %}
+            {{ include('receta/_delete_form.html.twig') }}
+        {% endif %}
+    </div>
 {% endblock %}

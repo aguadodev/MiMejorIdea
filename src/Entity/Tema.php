@@ -4,7 +4,7 @@ namespace App\Entity;
 
 use App\Enum\TemaEnlaceTipo;
 use App\Enum\TemaEstado;
-use App\Enum\TemaVisibilidad;
+use App\Enum\Visibilidad;
 use App\Repository\TemaRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -68,8 +68,8 @@ class Tema
     #[ORM\Column(length: 20, enumType: TemaEstado::class)]
     private TemaEstado $estado = TemaEstado::POR_APRENDER;
 
-    #[ORM\Column(length: 20, enumType: TemaVisibilidad::class)]
-    private TemaVisibilidad $visibilidad = TemaVisibilidad::PRIVADO;
+    #[ORM\Column(length: 20, enumType: Visibilidad::class)]
+    private Visibilidad $visibilidad = Visibilidad::PRIVADO;
 
     /** Adaptación propia: letra, estructura y acordes (HTML saneado). */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -221,12 +221,12 @@ class Tema
         return $this;
     }
 
-    public function getVisibilidad(): TemaVisibilidad
+    public function getVisibilidad(): Visibilidad
     {
         return $this->visibilidad;
     }
 
-    public function setVisibilidad(TemaVisibilidad $visibilidad): static
+    public function setVisibilidad(Visibilidad $visibilidad): static
     {
         $this->visibilidad = $visibilidad;
 
@@ -236,13 +236,13 @@ class Tema
     /** Visible para otros usuarios registrados (compartido o público). */
     public function esCompartido(): bool
     {
-        return $this->visibilidad !== TemaVisibilidad::PRIVADO;
+        return $this->visibilidad !== Visibilidad::PRIVADO;
     }
 
     /** Visible también para visitantes sin registrar. */
     public function esPublico(): bool
     {
-        return $this->visibilidad === TemaVisibilidad::PUBLICO;
+        return $this->visibilidad === Visibilidad::PUBLICO;
     }
 
     public function getAdaptacion(): ?string

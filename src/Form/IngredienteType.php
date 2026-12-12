@@ -3,18 +3,51 @@
 namespace App\Form;
 
 use App\Entity\Ingrediente;
+use App\Repository\IngredienteRepository;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class IngredienteType extends AbstractType
 {
+    public function __construct(private readonly IngredienteRepository $repository)
+    {
+    }
+
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('nombre')
-            ->add('notas')
+            ->add('nombre', TextType::class, [
+                'attr' => ['maxlength' => Ingrediente::MAX_LONGITUD, 'autofocus' => true],
+                'help' => 'En singular y sin marca: «Tomate», «Queso para gratinar».',
+                'empty_data' => '',
+            ])
+            ->add('notas', TextareaType::class, [
+                'required' => false,
+                'attr' => ['rows' => 3],
+                'help' => 'Visibles para todos: variedades, sustitutos, dónde comprarlo...',
+            ])
         ;
+
+        // La restricción única de la base de datos distingue mayúsculas en
+        // algunos motores: "tomate" y "Tomate" serían dos ingredientes.
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            /** @var Ingrediente $ingrediente */
+            $ingrediente = $event->getData();
+            $nombre = (string) $ingrediente->getNombre();
+            if ($nombre === '') {
+                return;
+            }
+            $existente = $this->repository->findOneByNombreNormalizado($nombre);
+            if ($existente !== null && $existente->getId() !== $ingrediente->getId()) {
+                $event->getForm()->get('nombre')->addError(new FormError(sprintf('Ya existe el ingrediente «%s».', $existente->getNombre())));
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

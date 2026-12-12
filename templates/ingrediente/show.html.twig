@@ -1,30 +1,65 @@
 {% extends 'base.html.twig' %}
+{% import '_macros.html.twig' as t %}
 
-{% block title %}Ingrediente{% endblock %}
+{% block title %}{{ ingrediente.nombre }}{% endblock %}
 
 {% block body %}
-    <h1>Ingrediente</h1>
+    {% set esAdmin = is_granted('ROLE_ADMIN') %}
 
-    <table class="table">
-        <tbody>
-            <tr>
-                <th>Id</th>
-                <td>{{ ingrediente.id }}</td>
-            </tr>
-            <tr>
-                <th>Nombre</th>
-                <td>{{ ingrediente.nombre }}</td>
-            </tr>
-            <tr>
-                <th>Notas</th>
-                <td>{{ ingrediente.notas }}</td>
-            </tr>
-        </tbody>
-    </table>
+    <div class="d-flex flex-wrap align-items-start justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-carrot"></i> {{ ingrediente.nombre }}</h2>
+        {% if esAdmin %}
+            <div class="d-flex gap-2">
+                <a href="{{ path('app_ingrediente_edit', {id: ingrediente.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Editar</a>
+                <a href="{{ path('app_ingrediente_fusionar', {id: ingrediente.id}) }}" class="btn btn-outline-warning"><i class="fas fa-compress-alt"></i> Fusionar</a>
+                {% if totalRecetas == 0 %}
+                    {{ include('ingrediente/_delete_form.html.twig') }}
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
 
-    <a href="{{ path('app_ingrediente_index') }}">back to list</a>
+    {% if ingrediente.notas %}
+        <div class="card">
+            <div class="card-body" id="ingrediente-notas">{{ ingrediente.notas|nl2br }}</div>
+        </div>
+    {% endif %}
 
-    <a href="{{ path('app_ingrediente_edit', {'id': ingrediente.id}) }}">edit</a>
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">Recetas que lo usan</div>
+        </div>
+        <div class="card-body" id="ingrediente-recetas">
+            {% if recetas is empty %}
+                <p class="text-muted mb-0">Ninguna de las recetas que puedes ver lo usa.</p>
+            {% else %}
+                <ul class="list-unstyled mb-0">
+                    {% for receta in recetas %}
+                        <li class="mb-2">
+                            <a href="{{ path('app_receta_show', {id: receta.id}) }}" class="fw-bold">{{ receta.titulo }}</a>
+                            {% for linea in receta.lineas|filter(l => l.ingrediente is same as(ingrediente)) %}
+                                {% if linea.cantidad is not null or linea.nota %}
+                                    <span class="text-muted small">
+                                        — {% if linea.cantidad is not null %}{{ t.numero(linea.cantidadNumero) }} {{ linea.unidad ? linea.unidad.abreviatura(linea.cantidadNumero) }}{% endif %}
+                                        {{ linea.nota }}
+                                    </span>
+                                {% endif %}
+                            {% endfor %}
+                            {% if not receta.esPropietario(app.user) %}
+                                <span class="small text-muted"><i class="fas fa-user"></i> {{ receta.user.username ?? 'Otro usuario' }}</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
 
-    {{ include('ingrediente/_delete_form.html.twig') }}
+            {% if totalRecetas is not null and totalRecetas > recetas|length %}
+                <p class="small text-muted mt-3 mb-0">
+                    <i class="fas fa-lock"></i> Además lo usan {{ totalRecetas - recetas|length }} receta(s) privadas de otros usuarios.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <a href="{{ path('app_ingrediente_index') }}" class="btn btn-secondary">Volver a los ingredientes</a>
 {% endblock %}

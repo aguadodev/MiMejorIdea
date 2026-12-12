@@ -5,7 +5,7 @@ namespace App\Repository;
 use App\Entity\Tema;
 use App\Entity\User;
 use App\Enum\TemaEstado;
-use App\Enum\TemaVisibilidad;
+use App\Enum\Visibilidad;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -109,11 +109,11 @@ class TemaRepository extends ServiceEntityRepository
                 break;
             case self::AMBITO_COMPARTIDOS:
                 $qb->andWhere('t.propietario != :user AND t.visibilidad IN (:compartido)')
-                    ->setParameter('compartido', TemaVisibilidad::visiblesParaRegistrados());
+                    ->setParameter('compartido', Visibilidad::visiblesParaRegistrados());
                 break;
             default:
                 $qb->andWhere('t.propietario = :user OR t.visibilidad IN (:compartido)')
-                    ->setParameter('compartido', TemaVisibilidad::visiblesParaRegistrados());
+                    ->setParameter('compartido', Visibilidad::visiblesParaRegistrados());
         }
     }
 

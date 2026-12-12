@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+{#
+    VISTA DE COCINA
+    Página independiente para seguir la receta mientras se cocina o para
+    imprimirla: letra grande regulable, ingredientes y pasos que se tachan al
+    tocarlos, modo oscuro y la pantalla no se apaga.
+#}
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ receta.titulo }} · Cocina</title>
+    <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
+    <style>
+        body { font-size: var(--fuente, 1.25rem); background: #fff; color: #111; }
+        .barra {
+            position: sticky; top: 0; z-index: 10;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+            padding: 6px 12px; background: #1f283e; color: #fff; font-size: 14px;
+        }
+        .barra button, .barra a {
+            min-width: 34px; padding: 4px 9px;
+            border: 1px solid #ffffff40; border-radius: 4px;
+            background: transparent; color: #fff; font: inherit; text-decoration: none; cursor: pointer;
+        }
+        .barra button:hover, .barra a:hover { background: #ffffff20; }
+        .barra button[aria-pressed="true"] { background: #1572e8; border-color: #1572e8; }
+        .barra .ayuda { margin-left: auto; opacity: .7; font-size: 12px; }
+        main { max-width: 1400px; margin: 0 auto; padding: 1.2em 1.5em 3em; }
+        h1 { font-size: 1.8em; font-weight: bold; margin: 0; }
+        .datos { color: #555; margin: .3em 0 1em; }
+        h2 { font-size: 1.15em; font-weight: bold; border-bottom: 2px solid #ccc; padding-bottom: .2em; margin: 0 0 .5em; }
+        .elaboracion h4 { font-size: 1.05em; font-weight: bold; margin-top: 1em; }
+        .elaboracion ol, .elaboracion ul { padding-left: 1.3em; }
+        .elaboracion li, .elaboracion p { margin-bottom: .55em; }
+        .lista-ingredientes li { border-color: #ddd !important; }
+        .tachable { cursor: pointer; }
+        .tachable.hecho { text-decoration: line-through; opacity: .45; }
+        .selector-raciones { font-size: 1rem; }
+        body.oscuro { background: #121212; color: #eee; }
+        body.oscuro .datos { color: #aaa; }
+        body.oscuro h2 { border-color: #444; }
+        body.oscuro .lista-ingredientes li { border-color: #333 !important; }
+        body.oscuro .form-control { background: #222; color: #eee; border-color: #444; }
+        body.oscuro .btn-outline-secondary { color: #ccc; border-color: #666; }
+        @media print {
+            @page { size: A4; margin: 12mm; }
+            body { font-size: 11pt !important; background: #fff !important; color: #000 !important; }
+            .barra, .selector-raciones { display: none !important; }
+            main { padding: 0; max-width: none; }
+            .tachable.hecho { text-decoration: none; opacity: 1; }
+            .col-print-4 { flex: 0 0 auto; width: 33.333%; }
+            .col-print-8 { flex: 0 0 auto; width: 66.667%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="barra" role="toolbar" aria-label="Controles de la vista de cocina">
+        <a href="{{ path('app_receta_show', {id: receta.id}) }}" title="Volver a la ficha">← Ficha</a>
+        <button type="button" data-fuente="-1" title="Reducir letra">A−</button>
+        <button type="button" data-fuente="1" title="Aumentar letra">A+</button>
+        <button type="button" id="btn-oscuro" title="Fondo oscuro">◐</button>
+        <button type="button" id="btn-completa" title="Pantalla completa">⛶</button>
+        <button type="button" id="btn-limpiar" title="Quitar las marcas de hecho">↺ Desmarcar</button>
+        <button type="button" onclick="window.print()" title="Imprimir">🖨 Imprimir</button>
+        <span class="ayuda">Toca un ingrediente o un paso para tacharlo</span>
+    </div>
+
+    <main>
+        <h1>{{ receta.titulo }}</h1>
+        {% set datos = [] %}
+        {% if receta.tipo %}{% set datos = datos|merge([receta.tipo.label]) %}{% endif %}
+        {% if receta.raciones %}{% set datos = datos|merge([receta.raciones ~ ' raciones']) %}{% endif %}
+        {% if receta.tiempoPreparacion is not null %}{% set datos = datos|merge(['Preparación: ' ~ receta.tiempoPreparacion ~ ' min']) %}{% endif %}
+        {% if receta.tiempoCoccion is not null %}{% set datos = datos|merge(['Cocción: ' ~ receta.tiempoCoccion ~ ' min']) %}{% endif %}
+        <div class="datos">{{ datos|join(' · ') }}</div>
+
+        <div class="row g-4">
+            <div class="col-md-4 col-print-4">
+                <h2>Ingredientes</h2>
+                <div id="ingredientes">
+                    {{ include('receta/_ingredientes.html.twig') }}
+                </div>
+            </div>
+            <div class="col-md-8 col-print-8">
+                <h2>Elaboración</h2>
+                <div class="elaboracion" id="elaboracion">
+                    {% if receta.elaboracion %}
+                        {{ receta.elaboracion|sanitize_html('app.receta_sanitizer') }}
+                    {% else %}
+                        <p class="text-muted">Sin elaboración todavía.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            'use strict';
+            const CLAVE = 'cocina:preferencias';
+            const conf = Object.assign({ fuente: 1.25, oscuro: false }, (() => {
+                try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; }
+            })());
+            const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(conf)); } catch (e) {} };
+            const aplicar = () => {
+                document.body.style.setProperty('--fuente', conf.fuente + 'rem');
+                document.body.classList.toggle('oscuro', conf.oscuro);
+                document.getElementById('btn-oscuro').setAttribute('aria-pressed', conf.oscuro);
+            };
+            aplicar();
+
+            document.querySelectorAll('[data-fuente]').forEach((b) => b.addEventListener('click', () => {
+                conf.fuente = Math.min(3, Math.max(0.8, Math.round((conf.fuente + Number(b.dataset.fuente) * 0.1) * 10) / 10));
+                aplicar();
+                guardar();
+            }));
+            document.getElementById('btn-oscuro').addEventListener('click', () => {
+                conf.oscuro = !conf.oscuro;
+                aplicar();
+                guardar();
+            });
+            document.getElementById('btn-completa').addEventListener('click', () => {
+                document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+            });
+
+            // Tachar ingredientes y pasos al tocarlos
+            const tachables = [
+                ...document.querySelectorAll('.lista-ingredientes li'),
+                ...document.querySelectorAll('#elaboracion li, #elaboracion > p'),
+            ];
+            tachables.forEach((el) => {
+                el.classList.add('tachable');
+                el.addEventListener('click', (e) => {
+                    if (e.target.closest('a')) return;
+                    el.classList.toggle('hecho');
+                });
+            });
+            document.getElementById('btn-limpiar').addEventListener('click', () => {
+                tachables.forEach((el) => el.classList.remove('hecho'));
+            });
+
+            // Que la pantalla no se apague mientras se cocina
+            const mantenerPantalla = async () => {
+                try {
+                    if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+                        await navigator.wakeLock.request('screen');
+                    }
+                } catch (e) { /* no disponible: sin importancia */ }
+            };
+            document.addEventListener('visibilitychange', mantenerPantalla);
+            mantenerPantalla();
+        })();
+    </script>
+</body>
+</html>

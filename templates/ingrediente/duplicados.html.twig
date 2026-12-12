@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Posibles duplicados{% endblock %}
+
+{% macro ingrediente(i, totales) %}
+    <a href="{{ path('app_ingrediente_show', {id: i.id}) }}" class="fw-bold">{{ i.nombre }}</a>
+    <span class="small text-muted">({{ totales[i.id] ?? 0 }} rec.)</span>
+{% endmacro %}
+
+{% block body %}
+    {% import _self as m %}
+
+    <h2><i class="fas fa-clone"></i> Posibles duplicados</h2>
+    <p class="text-muted">
+        Parejas de ingredientes con nombres parecidos. Revisa cada una: si son el mismo, fusiona el que sobra en el que se queda
+        (normalmente, el que usan más recetas). No detecta sinónimos como «AOVE» y «Aceite de oliva virgen extra».
+    </p>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" id="duplicados">
+            <thead>
+                <tr>
+                    <th>Ingrediente</th>
+                    <th>Ingrediente</th>
+                    <th>Motivo</th>
+                    <th>Fusionar</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for pareja in parejas %}
+                {% set a = ingredientes[pareja.a] %}
+                {% set b = ingredientes[pareja.b] %}
+                <tr>
+                    <td>{{ m.ingrediente(a, totales) }}</td>
+                    <td>{{ m.ingrediente(b, totales) }}</td>
+                    <td class="small">{{ motivos[pareja.motivo] }}</td>
+                    <td class="text-nowrap">
+                        <a href="{{ path('app_ingrediente_fusionar', {id: a.id, destino: b.id}) }}" class="btn btn-sm btn-outline-warning">«{{ a.nombre }}» → «{{ b.nombre }}»</a>
+                        <a href="{{ path('app_ingrediente_fusionar', {id: b.id, destino: a.id}) }}" class="btn btn-sm btn-outline-warning">«{{ b.nombre }}» → «{{ a.nombre }}»</a>
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No se han encontrado nombres parecidos.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <a href="{{ path('app_ingrediente_index') }}" class="btn btn-secondary">Volver a los ingredientes</a>
+{% endblock %}

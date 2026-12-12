@@ -14,10 +14,8 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: TemaEtiquetaRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_tema_etiqueta_user_nombre', columns: ['user_id', 'nombre'])]
-class TemaEtiqueta
+class TemaEtiqueta implements EtiquetaInterface
 {
-    public const MAX_LONGITUD = 50;
-
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
