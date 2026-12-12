@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}¿Qué cocino?{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-question-circle"></i> ¿Qué cocino?</h2>
+        <a href="{{ path('app_receta_index') }}" class="btn btn-outline-secondary"><i class="fas fa-blender"></i> Todas las recetas</a>
+    </div>
+    <p class="text-muted">
+        Elige lo que tienes en casa y te digo qué recetas puedes hacer y qué te falta para cada una.
+        Si buscas recetas que lleven unos ingredientes concretos, usa «Que lleve» y «Sin» en el <a href="{{ path('app_receta_index') }}">listado de recetas</a>.
+    </p>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            {{ form_start(form, {attr: {class: 'row g-2 align-items-end', id: 'form-que-cocino'}}) }}
+                <div class="col-12 col-lg-6">{{ form_row(form.tengo) }}</div>
+                <div class="col-6 col-md-4 col-lg-2">{{ form_row(form.faltan) }}</div>
+                <div class="col-6 col-md-4 col-lg-2">{{ form_row(form.tipo) }}</div>
+                <div class="col-6 col-md-4 col-lg-2">{{ form_row(form.tiempoMax) }}</div>
+                <div class="col-12 col-md-8">{{ form_row(form.basicos) }}</div>
+                <div class="col-12 col-md-4 text-md-end mb-3">
+                    <button class="btn btn-success"><i class="fas fa-search"></i> Buscar recetas</button>
+                    {% if buscado %}
+                        <a href="{{ path('app_receta_que_cocino') }}" class="btn btn-outline-secondary">Empezar de nuevo</a>
+                    {% endif %}
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+
+    {% if not buscado %}
+        <div class="alert alert-info">Elige al menos un ingrediente de los que tienes.</div>
+    {% elseif resultados is empty %}
+        <div class="alert alert-warning">Ninguna receta encaja con lo que tienes. Prueba a añadir ingredientes o a permitir que falten más.</div>
+    {% else %}
+        <p class="text-muted small">{{ resultados|length }} {{ resultados|length == 1 ? 'receta' : 'recetas' }}, primero las que necesitan menos cosas.</p>
+
+        <div class="row" id="que-cocino-resultados">
+            {% for r in resultados %}
+                {% set receta = r.receta %}
+                {% set completa = r.faltan is empty %}
+                <div class="col-md-6 col-xl-4">
+                    <div class="card {{ completa ? 'border-success' }} resultado">
+                        <div class="card-body">
+                            <h5 class="card-title mb-1">
+                                <a href="{{ path('app_receta_show', {id: receta.id}) }}">{{ receta.titulo }}</a>
+                            </h5>
+                            <div class="small text-muted mb-2">
+                                {{ receta.tipo ? receta.tipo.label }}
+                                {% if receta.tiempoTotal is not null %}· <i class="far fa-clock"></i> {{ receta.tiempoTotal }} min{% endif %}
+                            </div>
+
+                            <div class="progress mb-2" style="height: 6px;" title="Tienes {{ r.tengo|length }} de {{ r.total }}">
+                                <div class="progress-bar {{ completa ? 'bg-success' : 'bg-warning' }}" style="width: {{ r.porcentaje }}%"></div>
+                            </div>
+                            <p class="mb-1"><strong>Tienes {{ r.tengo|length }} de {{ r.total }}</strong></p>
+
+                            {% if completa %}
+                                <p class="text-success mb-1 faltan"><i class="fas fa-check"></i> ¡Lo tienes todo!</p>
+                            {% else %}
+                                <p class="mb-1 faltan">
+                                    <span class="text-danger">{{ r.faltan|length == 1 ? 'Te falta 1' : 'Te faltan ' ~ r.faltan|length }}:</span>
+                                    {{ r.faltan|map(i => i.nombre)|join(', ', ' y ') }}
+                                </p>
+                            {% endif %}
+                            <p class="small text-muted mb-1">Usas: {{ r.tengo|map(i => i.nombre)|join(', ', ' y ') }}</p>
+                            {% if r.basicos is not empty %}
+                                <p class="small text-muted mb-0">Básicos de despensa: {{ r.basicos|map(i => i.nombre)|join(', ', ' y ') }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="card-footer bg-transparent">
+                            <a href="{{ path('app_receta_show', {id: receta.id}) }}" class="btn btn-sm btn-outline-primary">Ver receta</a>
+                            <a href="{{ path('app_receta_cocina', {id: receta.id}) }}" class="btn btn-sm btn-outline-success"><i class="fas fa-utensils"></i> Vista de cocina</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

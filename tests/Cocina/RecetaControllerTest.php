@@ -284,7 +284,22 @@ final class RecetaControllerTest extends DatabaseWebTestCase
         $this->client->loginUser($yo);
 
         $huevos = $this->em->getRepository(Ingrediente::class)->findOneBy(['nombre' => 'Huevos']);
-        self::assertSame(['Ensalada', 'Tortilla'], $this->titulosListado(['ingrediente' => $huevos->getId()]));
+        $patatas = $this->em->getRepository(Ingrediente::class)->findOneBy(['nombre' => 'Patatas']);
+        $tomate = $this->em->getRepository(Ingrediente::class)->findOneBy(['nombre' => 'Tomate']);
+        self::assertSame(['Ensalada', 'Tortilla'], $this->titulosListado(['con' => [$huevos->getId()]]));
+        // «Que lleve» todos los elegidos, no alguno
+        self::assertSame(['Tortilla'], $this->titulosListado(['con' => [$huevos->getId(), $patatas->getId()]]));
+        self::assertSame([], $this->titulosListado(['con' => [$patatas->getId(), $tomate->getId()]]));
+        // «Sin» ninguno de los elegidos
+        self::assertSame(['Cocido', 'Ensalada'], $this->titulosListado(['sin' => [$patatas->getId()]]));
+        self::assertSame(['Cocido'], $this->titulosListado(['sin' => [$patatas->getId(), $tomate->getId()]]));
+        self::assertSame(['Ensalada'], $this->titulosListado(['con' => [$huevos->getId()], 'sin' => [$patatas->getId()]]));
+
+        // Los enlaces antiguos ?ingrediente=N siguen funcionando
+        $this->client->request('GET', '/receta', ['ingrediente' => (string) $huevos->getId(), 'tipo' => 'principal']);
+        self::assertResponseStatusCodeSame(301);
+        $crawler = $this->client->followRedirect();
+        self::assertSame(['Tortilla'], $crawler->filter('#recetas tbody td:first-child a')->each(fn ($a) => $a->text()));
         self::assertSame(['Cocido', 'Tortilla'], $this->titulosListado(['tipo' => 'principal']));
         self::assertSame(['Ensalada', 'Tortilla'], $this->titulosListado(['tiempoMax' => '30']));
         self::assertSame(['Cocido'], $this->titulosListado(['dificultad' => '3']));
@@ -313,7 +328,9 @@ final class RecetaControllerTest extends DatabaseWebTestCase
 
         self::assertSame(['Única'], $this->titulosListado([
             'orden' => 'r.id; DROP TABLE receta',
-            'ingrediente' => '999',
+            'con' => ['999', 'x'],
+            'sin' => 'no-es-lista',
+            'ingrediente' => 'abc',
             'tipo' => 'veneno',
             'tiempoMax' => ['x'],
         ]));

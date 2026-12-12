@@ -38,10 +38,22 @@ class RecetaFiltroType extends AbstractType
         }
 
         $builder
-            ->add('ingrediente', ChoiceType::class, [
+            // «Que lleve…» todos estos y ninguno de los de «Sin…»
+            ->add('con', ChoiceType::class, [
+                'label' => 'Que lleve',
                 'choices' => array_flip($options['ingredientes']),
-                'placeholder' => 'Cualquiera',
+                'multiple' => true,
                 'required' => false,
+                'autocomplete' => true,
+                'attr' => ['placeholder' => 'Ingredientes (todos)'],
+            ])
+            ->add('sin', ChoiceType::class, [
+                'label' => 'Sin',
+                'choices' => array_flip($options['ingredientes']),
+                'multiple' => true,
+                'required' => false,
+                'autocomplete' => true,
+                'attr' => ['placeholder' => 'Ingredientes que no quiero'],
             ])
             ->add('etiqueta', ChoiceType::class, [
                 // Valor en minúsculas: la búsqueda no distingue mayúsculas

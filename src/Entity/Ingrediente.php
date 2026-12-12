@@ -33,6 +33,13 @@ class Ingrediente
     private ?string $notas = null;
 
     /**
+     * Básico de despensa (sal, agua, aceite...): se da por hecho que se tiene.
+     * «¿Qué cocino?» no lo cuenta entre lo que falta. Lo marca un administrador.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $basico = false;
+
+    /**
      * Líneas de receta que usan el ingrediente.
      *
      * @var Collection<int, RecetaIngrediente>
@@ -77,6 +84,18 @@ class Ingrediente
     public function setNombre(string $nombre): static
     {
         $this->nombre = self::normalizarNombre($nombre);
+
+        return $this;
+    }
+
+    public function isBasico(): bool
+    {
+        return $this->basico;
+    }
+
+    public function setBasico(bool $basico): static
+    {
+        $this->basico = $basico;
 
         return $this;
     }

@@ -67,10 +67,13 @@
             {% for fila in filas %}
                 {% set ingrediente = fila.ingrediente %}
                 <tr>
-                    <td><a href="{{ path('app_ingrediente_show', {id: ingrediente.id}) }}" class="fw-bold">{{ ingrediente.nombre }}</a></td>
+                    <td>
+                        <a href="{{ path('app_ingrediente_show', {id: ingrediente.id}) }}" class="fw-bold">{{ ingrediente.nombre }}</a>
+                        {% if ingrediente.basico %}<span class="badge bg-secondary" title="Se da por hecho que se tiene en casa">Básico</span>{% endif %}
+                    </td>
                     <td class="text-center">
                         {% if fila.recetas > 0 %}
-                            <a href="{{ path('app_receta_index', {ingrediente: ingrediente.id}) }}" title="Ver las recetas">{{ fila.recetas }}</a>
+                            <a href="{{ path('app_receta_index', {con: [ingrediente.id]}) }}" title="Ver las recetas">{{ fila.recetas }}</a>
                         {% else %}
                             <span class="text-muted">0</span>
                         {% endif %}

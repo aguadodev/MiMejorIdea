@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\Ingrediente;
 use App\Entity\Receta;
 use App\Entity\User;
 use App\Enum\RecetaTipo;
@@ -61,9 +62,12 @@ class RecetaRepository extends ServiceEntityRepository
      * Recetas visibles para el usuario que cumplen los criterios del filtro.
      *
      * @param array{
-     *     q?: ?string, ingrediente?: ?int, etiqueta?: ?string, tipo?: ?RecetaTipo,
+     *     q?: ?string, ingrediente?: ?int, con?: ?iterable, sin?: ?iterable, etiqueta?: ?string, tipo?: ?RecetaTipo,
      *     tiempoMax?: ?int, dificultad?: ?int, ambito?: ?string, orden?: ?string, direccion?: ?string
      * } $criterios
+     *
+     * «con»: recetas que llevan TODOS esos ingredientes (ids). «sin»: que no
+     * lleven NINGUNO de ellos. «ingrediente» es un atajo de «con» con uno solo.
      *
      * @return Receta[]
      */
@@ -95,15 +99,35 @@ class RecetaRepository extends ServiceEntityRepository
                 ->setParameter('q', '%' . mb_strtolower($texto) . '%');
         }
 
+        $con = self::ids($criterios['con'] ?? []);
         if (!empty($criterios['ingrediente'])) {
+            $con[] = (int) $criterios['ingrediente'];
+        }
+        $con = array_values(array_unique($con));
+        if ($con !== []) {
+            // Las que tienen todos: cuentan tantos ingredientes distintos de la lista como se piden
             $qb->andWhere($qb->expr()->in('r.id',
                 $this->getEntityManager()->createQueryBuilder()
                     ->select('r2.id')
                     ->from(Receta::class, 'r2')
                     ->join('r2.lineas', 'l2')
-                    ->where('l2.ingrediente = :ingrediente')
+                    ->where('l2.ingrediente IN (:con)')
+                    ->groupBy('r2.id')
+                    ->having('COUNT(DISTINCT l2.ingrediente) = :numCon')
                     ->getDQL()
-            ))->setParameter('ingrediente', (int) $criterios['ingrediente']);
+            ))->setParameter('con', $con)->setParameter('numCon', \count($con));
+        }
+
+        $sin = self::ids($criterios['sin'] ?? []);
+        if ($sin !== []) {
+            $qb->andWhere($qb->expr()->notIn('r.id',
+                $this->getEntityManager()->createQueryBuilder()
+                    ->select('r4.id')
+                    ->from(Receta::class, 'r4')
+                    ->join('r4.lineas', 'l4')
+                    ->where('l4.ingrediente IN (:sin)')
+                    ->getDQL()
+            ))->setParameter('sin', $sin);
         }
 
         $etiqueta = trim((string) ($criterios['etiqueta'] ?? ''));
@@ -148,6 +172,52 @@ class RecetaRepository extends ServiceEntityRepository
         }
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Recetas visibles con sus líneas e ingredientes cargados, para «¿Qué cocino?».
+     *
+     * @param array{tipo?: ?RecetaTipo, tiempoMax?: ?int} $criterios
+     *
+     * @return Receta[]
+     */
+    public function findConIngredientes(?User $user, array $criterios = []): array
+    {
+        $qb = $this->createQueryBuilder('r')
+            ->addSelect('l', 'i')
+            ->join('r.lineas', 'l')
+            ->join('l.ingrediente', 'i')
+            ->orderBy('r.titulo', 'ASC');
+        self::filtrarVisibles($qb, 'r', $user);
+
+        if (($criterios['tipo'] ?? null) instanceof RecetaTipo) {
+            $qb->andWhere('r.tipo = :tipo')->setParameter('tipo', $criterios['tipo']->value);
+        }
+        if (!empty($criterios['tiempoMax'])) {
+            $qb->andWhere('r.tiempoPreparacion IS NOT NULL OR r.tiempoCoccion IS NOT NULL')
+                ->andWhere('COALESCE(r.tiempoPreparacion, 0) + COALESCE(r.tiempoCoccion, 0) <= :tiempoMax')
+                ->setParameter('tiempoMax', (int) $criterios['tiempoMax']);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Ids de ingrediente de un filtro: acepta enteros o entidades.
+     *
+     * @return list<int>
+     */
+    private static function ids(iterable $valores): array
+    {
+        $ids = [];
+        foreach ($valores as $valor) {
+            $id = $valor instanceof Ingrediente ? $valor->getId() : (int) $valor;
+            if ($id > 0) {
+                $ids[] = $id;
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     public function add(Receta $entity, bool $flush = false): void

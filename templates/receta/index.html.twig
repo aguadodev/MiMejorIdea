@@ -19,9 +19,12 @@
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
         <h2 class="mb-0"><i class="fas fa-blender"></i> Recetas</h2>
-        {% if is_granted('ROLE_USER') %}
-            <a href="{{ path('app_receta_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nueva receta</a>
-        {% endif %}
+        <div class="d-flex gap-2">
+            <a href="{{ path('app_receta_que_cocino') }}" class="btn btn-outline-success"><i class="fas fa-question-circle"></i> ¿Qué cocino?</a>
+            {% if is_granted('ROLE_USER') %}
+                <a href="{{ path('app_receta_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nueva receta</a>
+            {% endif %}
+        </div>
     </div>
 
     {# FILTROS #}
@@ -32,7 +35,8 @@
                 {% if filtro.ambito is defined %}
                     <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.ambito) }}</div>
                 {% endif %}
-                <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.ingrediente) }}</div>
+                <div class="col-12 col-md-6 col-lg-4">{{ form_row(filtro.con) }}</div>
+                <div class="col-12 col-md-6 col-lg-4">{{ form_row(filtro.sin) }}</div>
                 <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.etiqueta) }}</div>
                 <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.tipo) }}</div>
                 <div class="col-6 col-md-3 col-lg-2">{{ form_row(filtro.tiempoMax) }}</div>

@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\Ingrediente;
 use App\Repository\IngredienteRepository;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -34,6 +35,15 @@ class IngredienteType extends AbstractType
             ])
         ;
 
+        // Solo lo decide el administrador (el alta de ingredientes es de cualquiera)
+        if ($options['con_basico']) {
+            $builder->add('basico', CheckboxType::class, [
+                'label' => 'Básico de despensa',
+                'required' => false,
+                'help' => 'Lo que casi todo el mundo tiene en casa (sal, agua, aceite...). «¿Qué cocino?» no lo cuenta entre lo que falta.',
+            ]);
+        }
+
         // La restricción única de la base de datos distingue mayúsculas en
         // algunos motores: "tomate" y "Tomate" serían dos ingredientes.
         $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
@@ -54,6 +64,8 @@ class IngredienteType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Ingrediente::class,
+            'con_basico' => false,
         ]);
+        $resolver->setAllowedTypes('con_basico', 'bool');
     }
 }

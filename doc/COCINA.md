@@ -84,13 +84,16 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 - [x] Fusionar duplicados: pasa las recetas de un ingrediente a otro (con sus cantidades) y borra el sobrante; sus notas se añaden a las del que se queda.
 - [x] Página «Posibles duplicados» (solo administradores): parejas con el mismo nombre salvo acentos, plurales o «de/para», erratas y nombres contenidos en otros, con enlaces para fusionar en un sentido u otro.
 - [ ] Limpiar los duplicados actuales. **Pendiente de revisión por un administrador** desde «Posibles duplicados» (ver problemas).
-- [ ] Campos nuevos (más adelante): pasillo del súper, unidad habitual, "básico de despensa", alérgenos y temporada.
+- [x] «Básico de despensa» (adelantado en la fase 3; lo marca el administrador al editar el ingrediente).
+- [ ] Campos nuevos (más adelante): pasillo del súper, unidad habitual, alérgenos y temporada.
 
 ### Fase 3: Buscar recetas por ingredientes
 
-- [ ] **"Que lleve…":** recetas con *todos* los ingredientes elegidos, con opción de excluir otros.
-- [ ] **"Tengo en casa…":** recetas ordenadas por qué parte de sus ingredientes tienes ("te faltan 2: puerro y nata"), sin contar los básicos de despensa.
-- [ ] Página "¿Qué cocino?" y filtro equivalente en el listado.
+- [x] **"Que lleve…":** recetas con *todos* los ingredientes elegidos, con opción de excluir otros. Filtros «Que lleve» y «Sin» del listado (`con[]` y `sin[]` en la URL). Los enlaces antiguos `?ingrediente=N` redirigen a `con[]=N`.
+- [x] **"Tengo en casa…":** recetas ordenadas por qué parte de sus ingredientes tienes ("te faltan 2: puerro y nata"), sin contar los básicos de despensa (salvo que se pida). Servicio `QueCocino`.
+- [x] Página "¿Qué cocino?" (`/receta/que-cocino`): además, límite de ingredientes que faltan, tipo de plato y tiempo máximo. Enlazada desde el menú «Cocina», el listado de recetas y el bloque de Cocina del panel. El filtro equivalente en el listado es «Que lleve / Sin».
+- [x] Campo «básico de despensa» en los ingredientes. Migración `Version20261212160000`: marca Agua, AOVE, Aceite y Pimienta negra.
+- [x] Tests.
 
 ### Fase 4: Menús semanales y lista de la compra
 
@@ -115,6 +118,7 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 | 12/12/2026 | **Fase 1 terminada.** Migración `Version20261212100047`: conserva las 53 recetas (todas pasan a *Todos*), las notas pasan a elaboración y las 163 relaciones se convierten en líneas sin cantidad, en su orden. Copia previa de las tablas en `var/backups/cocina-antes-fase1-20261212.sql`. |
 | 12/12/2026 | Código común con el cancionero: `Visibilidad` (antes `TemaVisibilidad`), etiquetas (`EtiquetaInterface` y transformador genérico), `Util\YouTube` y `templates/_macros.html.twig`. |
 | 12/12/2026 | **Fase 2 (ingredientes) terminada**, salvo la limpieza de datos y los campos nuevos. Servicios `IngredienteFusionador` e `IngredienteDuplicados`; menú lateral «Cocina» con Recetas, Nueva receta e Ingredientes. Tests en `tests/Cocina/IngredienteControllerTest.php` e `IngredienteDuplicadosTest.php`; suite completa: 89 tests en verde. |
+| 12/12/2026 | **Fase 3 terminada.** «Que lleve / Sin» en el listado, página «¿Qué cocino?» (servicio `QueCocino`) y campo `Ingrediente::basico`. Migración `Version20261212160000` (copia previa en `var/backups/ingrediente-antes-fase3-20261212.sql`). Tests en `tests/Cocina/QueCocinoTest.php` y `RecetaControllerTest`; suite completa: 123 tests en verde. |
 | 12/12/2026 | Tests: `tests/Cocina/RecetaControllerTest.php` (permisos, alta y edición con líneas, filtros, ordenación, cocina y JSON) y `RecetaXssTest` actualizado. Suite completa: 65 tests en verde. |
 
 ---
@@ -133,6 +137,8 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 - **Sinónimos de ingredientes:** al fusionar, guardar el nombre borrado como alias, para que escribir «AOVE» en una receta use «Aceite de oliva virgen extra».
 - Lista de «falsos duplicados» descartados, para que no vuelvan a salir en la página de posibles duplicados.
 - Historial de fusiones (quién, cuándo, qué), por si hay que deshacer una a mano.
+- **Mi despensa:** guardar lo que tengo en casa para no elegirlo cada vez en «¿Qué cocino?» (y descontarlo de la lista de la compra de la fase 4).
+- «¿Qué cocino?» con sustitutos (si no hay nata, leche evaporada) cuando existan sinónimos o equivalencias de ingredientes.
 
 ---
 
@@ -151,3 +157,7 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 | 12/12/2026 | La fusión cambia las líneas con una consulta directa: no actualiza la fecha de modificación de las recetas afectadas (el contenido no cambia para el autor). Una receta puede quedar con dos líneas del mismo ingrediente; se conservan porque sus unidades pueden no ser sumables. | Decidido |
 | 12/12/2026 | Los mensajes flash se pintan con el filtro `raw` en `base.html.twig`; los de ingredientes escapan el nombre en el controlador. Convendría quitar el `raw` de la plantilla base y revisar los mensajes que dependen de él. | Resuelto: `base.html.twig` escapa todos los mensajes y se quitó el escapado manual del controlador |
 | 12/12/2026 | Al ser el catálogo pequeño, el listado de ingredientes filtra y ordena en PHP. Si crece a miles, pasar el recuento a la consulta y paginar. | Provisional |
+| 12/12/2026 | Básicos de despensa iniciales: Agua, AOVE, Aceite y Pimienta negra (no hay «Sal» en los datos). Es una propuesta: el administrador lo cambia al editar cada ingrediente. Marcar como básico algo caro o que no siempre se tiene (el AOVE, por ejemplo) hará que «¿Qué cocino?» no avise de que falta. | Provisional, revisar |
+| 12/12/2026 | «¿Qué cocino?» calcula en PHP cargando todas las recetas visibles con sus líneas (una consulta). Con cientos de recetas va bien; con miles, pasar el cálculo a SQL. | Provisional |
+| 12/12/2026 | En «¿Qué cocino?» un ingrediente que salga en varias líneas de la misma receta cuenta una vez. Lo que falta se lista en el orden de la receta. Las recetas sin ingredientes no salen. | Decidido |
+| 12/12/2026 | «Que lleve» admite varios ingredientes y exige todos (Y); «Sin» excluye las que lleven alguno (O). No hay «que lleve alguno de…». | Decidido |

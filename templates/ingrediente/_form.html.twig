@@ -1,5 +1,6 @@
 {{ form_start(form) }}
     {{ form_row(form.nombre) }}
     {{ form_row(form.notas) }}
+    {% if form.basico is defined %}{{ form_row(form.basico) }}{% endif %}
     <button class="btn btn-success"><i class="fas fa-save"></i> {{ button_label|default('Guardar') }}</button>
 {{ form_end(form) }}

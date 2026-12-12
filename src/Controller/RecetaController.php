@@ -4,12 +4,14 @@ namespace App\Controller;
 
 use App\Entity\Receta;
 use App\Entity\User;
+use App\Form\QueCocinoType;
 use App\Form\RecetaFiltroType;
 use App\Form\RecetaType;
 use App\Repository\IngredienteRepository;
 use App\Repository\RecetaEtiquetaRepository;
 use App\Repository\RecetaRepository;
 use App\Security\Voter\RecetaVoter;
+use App\Service\QueCocino;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
@@ -36,6 +38,16 @@ final class RecetaController extends AbstractController
         IngredienteRepository $ingredienteRepository,
         RecetaEtiquetaRepository $etiquetaRepository,
     ): Response {
+        // Enlaces antiguos ?ingrediente=N: ahora es «Que lleve…» (con[]=N)
+        $antiguo = $request->query->all()['ingrediente'] ?? null;
+        if (\is_string($antiguo) && ctype_digit($antiguo)) {
+            $query = $request->query->all();
+            unset($query['ingrediente']);
+            $query['con'] = [$antiguo];
+
+            return $this->redirectToRoute('app_receta_index', $query, Response::HTTP_MOVED_PERMANENTLY);
+        }
+
         $user = $this->getUsuario();
 
         $opciones = [
@@ -68,6 +80,57 @@ final class RecetaController extends AbstractController
             'hayFiltros' => array_filter(
                 array_diff_key($criterios, array_flip(['orden', 'direccion', 'ambito']))
             ) !== [] || ($criterios['ambito'] ?? RecetaRepository::AMBITO_TODAS) !== RecetaRepository::AMBITO_TODAS,
+        ]);
+    }
+
+    /**
+     * «¿Qué cocino?»: recetas según lo que tengo en casa, con lo que falta.
+     * Para «que lleve…» está el filtro del listado (con[] y sin[]).
+     */
+    #[Route('/que-cocino', name: 'app_receta_que_cocino', methods: ['GET'])]
+    public function queCocino(Request $request, IngredienteRepository $ingredienteRepository, QueCocino $queCocino): Response
+    {
+        $user = $this->getUsuario();
+        $opciones = ['ingredientes' => $ingredienteRepository->findUsadosEnRecetasVisibles($user)];
+        $form = $this->createForm(QueCocinoType::class, null, $opciones);
+
+        // De «tengo» se quitan los ingredientes que ya no existen o no se
+        // ven (p. ej. en un enlace guardado) en vez de descartar toda la lista
+        $query = array_intersect_key($request->query->all(), $form->all());
+        if (\is_array($query['tengo'] ?? null)) {
+            $query['tengo'] = array_values(array_filter(
+                $query['tengo'],
+                fn ($id): bool => \is_string($id) && ctype_digit($id) && isset($opciones['ingredientes'][(int) $id]),
+            ));
+        }
+
+        // Como en el listado: un valor manipulado en la URL se ignora sin mostrar errores
+        $datos = [];
+        if ($query !== []) {
+            $form->submit($query);
+            foreach ($form as $nombre => $campo) {
+                if ($campo->isValid()) {
+                    $datos[$nombre] = $campo->getData();
+                }
+            }
+            if (!$form->isValid()) {
+                $form = $this->createForm(QueCocinoType::class, $datos, $opciones);
+            }
+        }
+
+        $tengo = $datos['tengo'] ?? [];
+        $faltan = $datos['faltan'] ?? QueCocinoType::FALTAN_CUALQUIERA;
+
+        return $this->render('receta/que_cocino.html.twig', [
+            'form' => $form->createView(),
+            'buscado' => $tengo !== [],
+            'resultados' => $queCocino->buscar(
+                $user,
+                $tengo,
+                (bool) ($datos['basicos'] ?? false),
+                $faltan === QueCocinoType::FALTAN_CUALQUIERA || $faltan === null ? null : (int) $faltan,
+                ['tipo' => $datos['tipo'] ?? null, 'tiempoMax' => $datos['tiempoMax'] ?? null],
+            ),
         ]);
     }
 
