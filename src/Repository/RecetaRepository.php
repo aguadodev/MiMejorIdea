@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Ingrediente;
 use App\Entity\Receta;
+use App\Entity\RecetaIngrediente;
 use App\Entity\User;
 use App\Enum\RecetaTipo;
 use App\Enum\Visibilidad;
@@ -66,8 +67,10 @@ class RecetaRepository extends ServiceEntityRepository
      *     tiempoMax?: ?int, dificultad?: ?int, ambito?: ?string, orden?: ?string, direccion?: ?string
      * } $criterios
      *
-     * «con»: recetas que llevan TODOS esos ingredientes (ids). «sin»: que no
-     * lleven NINGUNO de ellos. «ingrediente» es un atajo de «con» con uno solo.
+     * «con»: recetas que llevan TODOS esos ingredientes (ids), como principal,
+     * sustituto u opcional. «sin»: que no NECESITEN ninguno de ellos: se
+     * descartan si alguno es una línea obligatoria sin un sustituto que no esté
+     * también en «sin». «ingrediente» es un atajo de «con» con uno solo.
      *
      * @return Receta[]
      */
@@ -126,6 +129,11 @@ class RecetaRepository extends ServiceEntityRepository
                     ->from(Receta::class, 'r4')
                     ->join('r4.lineas', 'l4')
                     ->where('l4.ingrediente IN (:sin)')
+                    // Obligatoria y principal...
+                    ->andWhere('l4.opcional = false')
+                    ->andWhere('l4.alternativaDe IS NULL')
+                    // ...y sin un sustituto aceptable
+                    ->andWhere('NOT EXISTS (SELECT a4.id FROM ' . RecetaIngrediente::class . ' a4 WHERE a4.alternativaDe = l4 AND a4.ingrediente NOT IN (:sin))')
                     ->getDQL()
             ))->setParameter('sin', $sin);
         }

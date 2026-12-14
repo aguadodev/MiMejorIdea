@@ -217,7 +217,7 @@ final class ListaCompraTest extends DatabaseWebTestCase
         // Quitar lo que ya hay en casa
         $crawler = $this->client->request('GET', '/lista-compra/' . $lista->getId());
         $lentejas = $lista->getItems()->filter(fn (ListaCompraItem $i) => $i->getNombre() === 'Lentejas')->first();
-        $this->client->submit($crawler->filter('#item-' . $lentejas->getId() . ' form:not(.form-comprado)')->form());
+        $this->client->submit($crawler->filter('#item-' . $lentejas->getId() . ' .form-quitar')->form());
         $crawler = $this->client->followRedirect();
         self::assertSelectorNotExists('#item-' . $lentejas->getId());
 

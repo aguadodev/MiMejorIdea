@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ producto.nombre }}{% endblock %}
+
+{% block body %}
+    <h2>{{ producto.nombre }}</h2>
+    {{ include('producto/_form.html.twig') }}
+    <div class="d-flex flex-wrap gap-2 mt-2">
+        {% if lista %}
+            <a href="{{ path('app_lista_compra_show', {id: lista.id}) }}" class="btn btn-secondary">Volver a la lista</a>
+        {% else %}
+            <a href="{{ path('app_producto_index') }}" class="btn btn-secondary">Volver a mis productos</a>
+        {% endif %}
+        <form method="post" action="{{ path('app_producto_delete', {id: producto.id}) }}"
+              onsubmit="return confirm('¿Borrar el producto «{{ producto.nombre|e('js') }}»? Las listas que lo tienen no cambian.');">
+            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ producto.id) }}">
+            <button class="btn btn-outline-danger"><i class="fas fa-trash"></i> Borrar</button>
+        </form>
+    </div>
+{% endblock %}

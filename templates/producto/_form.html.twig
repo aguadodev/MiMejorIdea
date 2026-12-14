@@ -1,0 +1,69 @@
+{# Formulario de un producto, con sus enlaces a las tiendas (colección). #}
+{% macro enlace(campo) %}
+    <div class="row g-2 align-items-start fila-enlace border-bottom pb-2 mb-2">
+        <div class="col-12 col-md-7">{{ form_widget(campo.url) }}{{ form_errors(campo.url) }}</div>
+        <div class="col-10 col-md-4 pt-md-1">{{ form_widget(campo.enMiLista) }}</div>
+        <div class="col-2 col-md-1 text-end">
+            <button type="button" class="btn btn-outline-danger btn-sm" data-quitar-enlace title="Quitar enlace"><i class="fas fa-trash"></i></button>
+        </div>
+    </div>
+{% endmacro %}
+{% import _self as m %}
+
+{{ form_start(form, {attr: {id: 'form-producto'}}) }}
+    {{ form_errors(form) }}
+    <div class="card">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">{{ form_row(form.nombre) }}</div>
+                <div class="col-md-4">{{ form_row(form.pasillo) }}</div>
+            </div>
+            {{ form_row(form.ingrediente) }}
+            <div class="row">
+                <div class="col-6 col-md-3">{{ form_row(form.envaseCantidad) }}</div>
+                <div class="col-6 col-md-5">{{ form_row(form.envaseUnidad) }}</div>
+            </div>
+            <div class="row align-items-end">
+                <div class="col-md-7">{{ form_row(form.habitual) }}</div>
+                <div class="col-md-5">{{ form_row(form.cantidadHabitual) }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><div class="card-title">{{ form_label(form.enlaces) }}</div></div>
+        <div class="card-body">
+            <p class="small text-muted">
+                Abre el producto en la web del supermercado (Froiz, Gadis...) y copia aquí la dirección de su ficha.
+                El supermercado se reconoce por la dirección. Así, en la lista de la compra, «Comprar en...» te lleva directo a cada ficha.
+            </p>
+            {{ form_errors(form.enlaces) }}
+            <div id="producto-enlaces"
+                 data-prototype="{{ m.enlace(form.enlaces.vars.prototype)|e('html_attr') }}"
+                 data-index="{{ form.enlaces|length > 0 ? (form.enlaces|last).vars.name + 1 : 0 }}">
+                {% for enlace in form.enlaces %}{{ m.enlace(enlace) }}{% endfor %}
+            </div>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="anadir-enlace"><i class="fas fa-plus"></i> Añadir enlace</button>
+        </div>
+    </div>
+    {% do form.enlaces.setRendered %}
+
+    <button class="btn btn-primary"><i class="fas fa-save"></i> {{ button_label|default('Guardar') }}</button>
+{{ form_end(form) }}
+
+<script>
+    (() => {
+        const enlaces = document.getElementById('producto-enlaces');
+        document.getElementById('anadir-enlace').addEventListener('click', () => {
+            const index = Number(enlaces.dataset.index);
+            const plantilla = document.createElement('template');
+            plantilla.innerHTML = enlaces.dataset.prototype.replace(/__name__/g, index).trim();
+            enlaces.appendChild(plantilla.content);
+            enlaces.dataset.index = index + 1;
+            enlaces.lastElementChild.querySelector('input')?.focus();
+        });
+        enlaces.addEventListener('click', (e) => {
+            e.target.closest('[data-quitar-enlace]')?.closest('.fila-enlace').remove();
+        });
+    })();
+</script>

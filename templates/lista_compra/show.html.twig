@@ -13,6 +13,10 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ path('app_lista_compra_imprimir', {id: lista.id}) }}" class="btn btn-outline-secondary" target="_blank"><i class="fas fa-print"></i> Imprimir</a>
+            {% if numHabituales > 0 %}
+                <a href="{{ path('app_lista_compra_habituales', {id: lista.id}) }}" class="btn btn-primary" id="anadir-habituales"><i class="fas fa-redo"></i> Añadir habituales</a>
+            {% endif %}
+            <a href="{{ path('app_producto_index') }}" class="btn btn-outline-primary"><i class="fas fa-tags"></i> Mis productos</a>
             <a href="{{ path('app_lista_compra_edit', {id: lista.id}) }}" class="btn btn-outline-primary"><i class="fas fa-edit"></i> Nombre</a>
             {% if lista.comprados > 0 %}
                 <form method="post" action="{{ path('app_lista_compra_quitar_comprados', {id: lista.id}) }}">
@@ -25,6 +29,38 @@
 
     <div class="row">
         <div class="col-lg-8">
+            {# MODO SÚPER #}
+            <div class="card no-print" id="modo-super">
+                <div class="card-body py-2">
+                    {% if supermercados is empty %}
+                        <p class="small text-muted mb-0">
+                            <i class="fas fa-store"></i> ¿Compras en la web del súper? Guarda tus productos (botón <i class="far fa-bookmark"></i>) con el enlace a su ficha en la tienda
+                            y aquí podrás elegir el supermercado para ir directo a cada uno.
+                        </p>
+                    {% else %}
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span><i class="fas fa-store"></i> Comprar en:</span>
+                            {% for clave, nombre in supermercados %}
+                                <a href="{{ path('app_lista_compra_show', {id: lista.id, super: clave}) }}" class="btn btn-sm {{ super == clave ? 'btn-success' : 'btn-outline-success' }}" data-super="{{ clave }}">{{ nombre }}</a>
+                            {% endfor %}
+                            {% if super %}<a href="{{ path('app_lista_compra_show', {id: lista.id}) }}" class="btn btn-sm btn-link">En la tienda física</a>{% endif %}
+                        </div>
+                        {% if super %}
+                            {% set conEnlace, enSuLista, sinEnlace = 0, 0, 0 %}
+                            {% for item in lista.items|filter(i => not i.comprado) %}
+                                {% set enlace = item.producto ? item.producto.enlace(super) : null %}
+                                {% if not enlace %}{% set sinEnlace = sinEnlace + 1 %}{% elseif enlace.enMiLista %}{% set enSuLista = enSuLista + 1 %}{% else %}{% set conEnlace = conEnlace + 1 %}{% endif %}
+                            {% endfor %}
+                            <p class="small mb-0 mt-2" id="resumen-super">
+                                De lo pendiente: <strong>{{ enSuLista }}</strong> ya en tu lista de {{ supermercados[super] }} (revisa que esté en el carro),
+                                <strong>{{ conEnlace }}</strong> con enlace para añadir y <strong>{{ sinEnlace }}</strong> sin enlace (búscalos en la web y guarda el enlace para la próxima vez).
+                                Márcalos aquí según los añades al carro.
+                            </p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+
             <div class="card">
                 <div class="card-body">
                     {% if lista.basicos %}
@@ -35,7 +71,7 @@
                     <p class="small text-muted mb-0">
                         Toca la casilla al echarlo al carro. Quita con &times; lo que ya tienes en casa.
                     </p>
-                    {{ include('lista_compra/_items.html.twig', {compartida: false}) }}
+                    {{ include('lista_compra/_items.html.twig', {compartida: false, super: super, supermercados: supermercados}) }}
                 </div>
             </div>
 
@@ -43,11 +79,15 @@
                 <div class="card-header"><div class="card-title">Añadir a mano</div></div>
                 <div class="card-body">
                     {{ form_start(form, {attr: {class: 'row g-2 align-items-start', id: 'form-producto'}}) }}
-                        <div class="col-12 col-md-5">{{ form_row(form.nombre) }}</div>
+                        <div class="col-12 col-md-5">{{ form_row(form.nombre, {attr: form.nombre.vars.attr|merge({list: 'sugerencias-productos', autocomplete: 'off'})}) }}</div>
                         <div class="col-6 col-md-3">{{ form_row(form.cantidad) }}</div>
                         <div class="col-6 col-md-4">{{ form_row(form.pasillo) }}</div>
                         <div class="col-12"><button class="btn btn-primary"><i class="fas fa-plus"></i> Añadir</button></div>
                     {{ form_end(form) }}
+                    <datalist id="sugerencias-productos">
+                        {% for s in sugerencias %}<option value="{{ s.nombre }}"></option>{% endfor %}
+                    </datalist>
+                    <script type="application/json" id="sugerencias-datos">{{ sugerencias|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }}</script>
                 </div>
             </div>
         </div>
@@ -109,6 +149,22 @@
 {% block javascripts %}
     {{ parent() }}
     <script>
+        // Al elegir una sugerencia, rellenar su pasillo y su cantidad (si están vacíos)
+        (() => {
+            const datos = JSON.parse(document.getElementById('sugerencias-datos').textContent);
+            const porNombre = new Map(datos.map((s) => [s.nombre.toLowerCase(), s]));
+            const form = document.getElementById('form-producto');
+            const nombre = form.querySelector('[name$="[nombre]"]');
+            const cantidad = form.querySelector('[name$="[cantidad]"]');
+            const pasillo = form.querySelector('[name$="[pasillo]"]');
+            nombre.addEventListener('change', () => {
+                const s = porNombre.get(nombre.value.trim().toLowerCase());
+                if (!s) return;
+                if (s.pasillo && !pasillo.value) pasillo.value = s.pasillo;
+                if (s.cantidad && !cantidad.value) cantidad.value = s.cantidad;
+            });
+        })();
+
         document.querySelectorAll('[data-copiar]').forEach((boton) => boton.addEventListener('click', async () => {
             const campo = document.querySelector(boton.dataset.copiar);
             try {

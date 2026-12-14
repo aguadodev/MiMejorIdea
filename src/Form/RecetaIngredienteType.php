@@ -7,6 +7,7 @@ use App\Enum\Unidad;
 use App\Form\DataTransformer\IngredienteToNombreTransformer;
 use App\Service\IngredienteResolver;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -14,7 +15,8 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Una fila de ingredientes de la receta: cantidad, unidad, ingrediente y nota.
+ * Una fila de ingredientes de la receta: cantidad, unidad, ingrediente y nota,
+ * y si es opcional o un sustituto de la fila principal anterior («o bien»).
  */
 class RecetaIngredienteType extends AbstractType
 {
@@ -55,6 +57,16 @@ class RecetaIngredienteType extends AbstractType
                 'label' => 'Nota',
                 'required' => false,
                 'attr' => ['placeholder' => 'picado, al gusto...'],
+            ])
+            ->add('opcional', CheckboxType::class, [
+                'label' => 'Opcional',
+                'required' => false,
+                'attr' => ['data-opcional' => ''],
+            ])
+            ->add('alternativa', CheckboxType::class, [
+                'label' => 'o bien (sustituye al de arriba)',
+                'required' => false,
+                'attr' => ['data-alternativa' => ''],
             ]);
 
         $builder->get('ingrediente')->addModelTransformer(new IngredienteToNombreTransformer($this->resolver));

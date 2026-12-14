@@ -13,6 +13,9 @@ use App\Repository\RecetaRepository;
  * ingredientes tiene el usuario y dice cuáles le faltan.
  *
  * - Cada ingrediente cuenta una vez por receta, aunque salga en varias líneas.
+ * - Un ingrediente con sustitutos («nata o leche evaporada») está cubierto si
+ *   se tiene cualquiera de ellos; si falta, se dice con sus sustitutos.
+ * - Lo opcional no cuenta: si falta, se avisa aparte («opcionales»).
  * - Los básicos de despensa (Ingrediente::isBasico) se dan por tenidos y no
  *   cuentan en el total, salvo que se pida contarlos.
  * - Solo salen las recetas con al menos uno de los ingredientes elegidos.
@@ -30,7 +33,7 @@ final class QueCocino
      * @param iterable<int|Ingrediente> $tengo
      * @param array{tipo?: ?RecetaTipo, tiempoMax?: ?int} $filtros
      *
-     * @return list<array{receta: Receta, tengo: list<Ingrediente>, faltan: list<Ingrediente>, basicos: list<Ingrediente>, total: int, porcentaje: int}>
+     * @return list<array{receta: Receta, tengo: list<Ingrediente>, faltan: list<Ingrediente>, basicos: list<Ingrediente>, opcionales: list<Ingrediente>, alternativas: array<int, list<Ingrediente>>, total: int, porcentaje: int}>
      */
     public function buscar(?User $user, iterable $tengo, bool $contarBasicos = false, ?int $maxFaltan = null, array $filtros = []): array
     {
@@ -44,21 +47,40 @@ final class QueCocino
 
         $resultados = [];
         foreach ($this->recetas->findConIngredientes($user, $filtros) as $receta) {
-            $fila = ['receta' => $receta, 'tengo' => [], 'faltan' => [], 'basicos' => []];
+            $fila = ['receta' => $receta, 'tengo' => [], 'faltan' => [], 'basicos' => [], 'opcionales' => [], 'alternativas' => []];
             $vistos = [];
-            foreach ($receta->getLineas() as $linea) {
-                $ingrediente = $linea->getIngrediente();
-                if ($ingrediente === null || isset($vistos[$ingrediente->getId()])) {
+            foreach ($receta->getGruposLineas() as $grupo) {
+                $principal = $grupo['principal']->getIngrediente();
+                if ($principal === null || isset($vistos[$principal->getId()])) {
                     continue;
                 }
-                $vistos[$ingrediente->getId()] = true;
+                $vistos[$principal->getId()] = true;
 
-                if (isset($tengoIds[$ingrediente->getId()])) {
-                    $fila['tengo'][] = $ingrediente;
-                } elseif ($ingrediente->isBasico() && !$contarBasicos) {
-                    $fila['basicos'][] = $ingrediente;
+                // La principal y sus sustitutos
+                $miembros = [$principal];
+                foreach ($grupo['alternativas'] as $alternativa) {
+                    if ($alternativa->getIngrediente() !== null) {
+                        $miembros[] = $alternativa->getIngrediente();
+                    }
+                }
+
+                $tenido = $basico = null;
+                foreach ($miembros as $ingrediente) {
+                    $tenido ??= isset($tengoIds[$ingrediente->getId()]) ? $ingrediente : null;
+                    $basico ??= $ingrediente->isBasico() ? $ingrediente : null;
+                }
+
+                if ($tenido !== null) {
+                    $fila['tengo'][] = $tenido;
+                } elseif ($grupo['principal']->isOpcional()) {
+                    $fila['opcionales'][] = $principal;
+                } elseif ($basico !== null && !$contarBasicos) {
+                    $fila['basicos'][] = $basico;
                 } else {
-                    $fila['faltan'][] = $ingrediente;
+                    $fila['faltan'][] = $principal;
+                    if (\count($miembros) > 1) {
+                        $fila['alternativas'][$principal->getId()] = \array_slice($miembros, 1);
+                    }
                 }
             }
 

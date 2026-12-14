@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\Entity\Ingrediente;
 use App\Entity\ListaCompraItem;
+use App\Entity\Producto;
 use App\Entity\RecetaIngrediente;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -39,15 +40,17 @@ final class IngredienteFusionador
                 ->getQuery()
                 ->execute();
 
-            // Las listas de la compra guardadas también pasan al que se queda
-            $this->em->createQueryBuilder()
-                ->update(ListaCompraItem::class, 'x')
-                ->set('x.ingrediente', ':destino')
-                ->where('x.ingrediente = :origen')
-                ->setParameter('destino', $destino)
-                ->setParameter('origen', $origen)
-                ->getQuery()
-                ->execute();
+            // Las listas de la compra guardadas y «Mis productos» también pasan al que se queda
+            foreach ([ListaCompraItem::class, Producto::class] as $clase) {
+                $this->em->createQueryBuilder()
+                    ->update($clase, 'x')
+                    ->set('x.ingrediente', ':destino')
+                    ->where('x.ingrediente = :origen')
+                    ->setParameter('destino', $destino)
+                    ->setParameter('origen', $origen)
+                    ->getQuery()
+                    ->execute();
+            }
 
             $destino->setNotas(self::unirNotas($destino->getNotas(), $origen->getNotas(), $origen->getNombre()));
 

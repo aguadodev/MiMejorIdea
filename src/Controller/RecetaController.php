@@ -202,6 +202,9 @@ final class RecetaController extends AbstractController
                 'cantidad' => $linea->getCantidadNumero(),
                 'unidad' => $linea->getUnidad()?->value,
                 'nota' => $linea->getNota(),
+                'opcional' => $linea->isOpcional(),
+                // Sustituto de la línea principal anterior («o bien»)
+                'alternativa' => $linea->getAlternativaDe() !== null,
             ];
         }
 

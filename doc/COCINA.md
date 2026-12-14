@@ -53,6 +53,8 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 | 12/12/2026 | **Catálogo de ingredientes común.** Cualquier usuario crea; solo los administradores editan, fusionan y borran, y solo se borra un ingrediente que no use ninguna receta. |
 | 12/12/2026 | **Visibilidad de las recetas como en los temas:** Privada, Usuarios registrados o Todos. Las recetas existentes pasan a **Todos**. |
 | 12/12/2026 | **Momentos del menú semanal:** desayuno, almuerzo, comida, merienda y cena. |
+| 13/12/2026 | **«Mis productos» son de cada usuario.** Los grupos (familia, casa) se harán más adelante y de forma genérica, para todas las funcionalidades que los necesiten (cocina, cancionero...), no solo para la cocina. |
+| 13/12/2026 | Se implementan los cuatro pasos de la sección 8 (opcionales y sustitutos, sugerencias, «Mis productos» y habituales, enlaces a las tiendas y «modo súper»). |
 | 12/12/2026 | **"Elaboración" y "Notas":** las notas actuales pasan a ser la elaboración. "Notas" es un campo nuevo y privado del autor, como "Otros datos" en los temas. |
 
 ---
@@ -124,6 +126,7 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 | 12/12/2026 | **Fase 2 (ingredientes) terminada**, salvo la limpieza de datos y los campos nuevos. Servicios `IngredienteFusionador` e `IngredienteDuplicados`; menú lateral «Cocina» con Recetas, Nueva receta e Ingredientes. Tests en `tests/Cocina/IngredienteControllerTest.php` e `IngredienteDuplicadosTest.php`; suite completa: 89 tests en verde. |
 | 12/12/2026 | **Fase 3 terminada.** «Que lleve / Sin» en el listado, página «¿Qué cocino?» (servicio `QueCocino`) y campo `Ingrediente::basico`. Migración `Version20261212160000` (copia previa en `var/backups/ingrediente-antes-fase3-20261212.sql`). Tests en `tests/Cocina/QueCocinoTest.php` y `RecetaControllerTest`; suite completa: 123 tests en verde. |
 | 12/12/2026 | **Fase 4 terminada.** Menús semanales (`Menu`, `MenuComida`), listas de la compra (`ListaCompra`, `ListaCompraItem`, servicio `ListaCompraGenerador`) y campo `Ingrediente::pasillo`. Migración `Version20261212180000`, que propone el pasillo de los 81 ingredientes (copia previa en `var/backups/ingrediente-antes-fase4-20261212.sql`). Tests en `tests/Cocina/MenuTest.php` y `ListaCompraTest.php`; suite completa: 141 tests en verde. |
+| 13/12/2026 | **Sección 8 implementada:** ingredientes opcionales y sustitutos, sugerencias al añadir a mano, «Mis productos» con habituales y envases, enlaces a las tiendas online y «modo súper». Migración `Version20261213090840` (copia previa en `var/backups/cocina-antes-seccion8-20261213.sql`). Tests en `tests/Cocina/IngredientesOpcionalesTest.php` y `ProductoTest.php`; suite completa: 152 tests en verde. Detalle en 8.5. |
 | 12/12/2026 | Análisis (sin implementar) de ingredientes opcionales y sustituibles, productos no alimenticios y habituales, y enlaces con las tiendas online de los supermercados: sección 8. |
 | 12/12/2026 | Tests: `tests/Cocina/RecetaControllerTest.php` (permisos, alta y edición con líneas, filtros, ordenación, cocina y JSON) y `RecetaXssTest` actualizado. Suite completa: 65 tests en verde. |
 
@@ -131,7 +134,7 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 
 ## 6. Ideas de futuro
 
-- **Grupos** de usuarios (familia, casa) para compartir menús y listas. Es el mismo concepto que los grupos de música del cancionero: una entidad `Grupo` común serviría para los dos.
+- **Grupos** de usuarios (familia, casa) para compartir menús, listas y «Mis productos». Decidido (13/12/2026) que serán **genéricos**: una entidad `Grupo` común para todas las funcionalidades (cocina, grupos de música del cancionero...), que se diseñará aparte.
 - Asistente que proponga las cantidades de las recetas antiguas a partir del texto de su elaboración.
 - Extraer a "Enlaces" las URL que hay al principio de muchas elaboraciones.
 - Cantidades con fracciones ("1/2", "¼").
@@ -146,7 +149,14 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 - **Mi despensa:** guardar lo que tengo en casa para no elegirlo cada vez en «¿Qué cocino?» (y descontarlo de la lista de la compra de la fase 4).
 - «¿Qué cocino?» con sustitutos (si no hay nata, leche evaporada) cuando existan sinónimos o equivalencias de ingredientes.
 - Menú: arrastrar comidas entre huecos de la cuadrícula y cambiar las raciones de una comida sin quitarla y volver a añadirla.
-- Lista de la compra: «actualizar desde el menú» conservando lo marcado y lo añadido a mano; plantillas de productos habituales («lo de cada semana»).
+- Lista de la compra: «actualizar desde el menú» conservando lo marcado y lo añadido a mano. (Las plantillas de habituales ya están: «Añadir habituales», sección 8.)
+- Elegir el sustituto y si se incluye lo opcional al poner una comida en el menú (guardarlo en `MenuComida`), en lugar de decidirlo luego en la lista.
+- Con «Mi despensa», que la lista elija sola el sustituto que ya hay en casa.
+- «Modo súper» también en la página compartida por enlace secreto (hoy solo lo ve el dueño).
+- Precio apuntado a mano en cada producto y total estimado de la lista.
+- Varios productos para un mismo ingrediente (hoy se usa el habitual o el primero por nombre): elegir cuál en la lista.
+- Envases cuando la cantidad mezcla medidas («500 g + 2 latas») o cuando el envase está en otra medida (g frente a ml): hoy no se calculan.
+- Proponer en «¿Qué cocino?» sustitutos generales (tabla global de equivalencias) además de los de cada receta.
 
 ---
 
@@ -177,12 +187,18 @@ Documento de trabajo del área de cocina de Mi Mejor Idea. Recoge de dónde se p
 | 12/12/2026 | Cada «Lista de la compra» crea una lista nueva: no se actualiza la anterior, para no perder lo marcado o añadido a mano. Las listas viejas se borran a mano. | Decidido |
 | 12/12/2026 | El enlace secreto de una lista permite verla y marcar o desmarcar lo comprado a cualquiera que lo tenga, sin caducidad. Se puede renovar (el anterior deja de funcionar) o anular. | Decidido |
 | 12/12/2026 | Al fusionar ingredientes, los productos de las listas guardadas pasan al que se queda; su nombre en la lista no cambia (es una copia). | Decidido |
+| 13/12/2026 | Un sustituto marcado en la primera fila (o tras quitar su principal) pasa a ser principal. Al quitar una principal en el formulario, su primer sustituto se convierte en principal. Lo opcional se decide en la principal y lo heredan sus sustitutos. | Decidido |
+| 13/12/2026 | Si hay varios productos míos para un ingrediente, la lista del menú usa el habitual o, entre iguales, el primero por nombre. | Provisional |
+| 13/12/2026 | Los envases solo se calculan si la cantidad es de una sola medida compatible con la del envase (g o kg con g o kg; ml o l con ml o l; ud con ud). Se redondea hacia arriba. | Decidido |
+| 13/12/2026 | El supermercado de un enlace se deduce de su URL. Las cadenas conocidas (Froiz, Gadis, Eroski, Mercadona...) se reconocen por su nombre en el dominio; no se ha podido confirmar el dominio exacto de las tiendas online de Froiz y Gadis, así que no se exige ninguno. Una tienda nueva sale con su dominio hasta que se añada a `Util\Supermercado`. | Provisional, revisar con enlaces reales |
+| 13/12/2026 | Las sugerencias de «Añadir a mano» se cargan en la página (datalist), con un máximo de 500 elementos a mano recientes. Si el catálogo crece mucho, pasar a una búsqueda con autocompletado en el servidor. | Provisional |
+| 13/12/2026 | El analizador HTML de los tests avisa de un `<div>` sin cerrar en todas las páginas: viene de la plantilla base, no de la cocina. | Abierto |
 
 ---
 
-## 8. Propuestas en estudio (sin implementar)
+## 8. Opcionales, sustitutos, productos y tiendas online
 
-Análisis del 12/12/2026, pendiente de decidir. Nada de esto está hecho.
+Análisis del 12/12/2026; **implementado el 13/12/2026** (ver 8.5, que resume lo que se hizo y en qué se aparta del análisis). Las subsecciones 8.1 a 8.4 conservan el análisis original.
 
 ### 8.1. Ingredientes opcionales y sustituibles
 
@@ -261,3 +277,42 @@ Cuando existan los **grupos** (familia o casa), los productos deberían ser del 
 2. `Producto` y habituales (8.2, paso 2).
 3. Enlaces al súper y «modo súper» (8.3, niveles 1 y 2).
 4. Ingredientes opcionales y alternativas (8.1). Es independiente de lo anterior y se puede hacer en cualquier momento. Aprovecharlo del todo pide decidir cómo se eligen las alternativas en el menú.
+
+### 8.5. Lo implementado (13/12/2026)
+
+**8.1, opcionales y sustitutos.** `RecetaIngrediente` tiene `opcional` y `alternativaDe` (clave a otra línea, SET NULL). En el formulario cada fila tiene las casillas «Opcional» y «o bien (sustituye al de arriba)»; `Receta::renumerarLineas()` enlaza cada sustituto con la principal anterior y le copia el «opcional». `Receta::getGruposLineas()` da cada principal con sus sustitutos.
+
+| Parte | Comportamiento |
+|---|---|
+| Ficha y vista de cocina | «50 g Mantequilla (o 40 ml Aceite)»; lo opcional atenuado con la etiqueta «opcional». El selector de raciones escala también los sustitutos. |
+| JSON de la receta | Campos `opcional` y `alternativa` (sustituye a la principal anterior). |
+| «¿Qué cocino?» | Una principal con sus sustitutos cuenta como un ingrediente, cubierto con cualquiera de ellos. Lo opcional no cuenta en el total; si falta, sale en «Sin lo opcional: …». Lo que falta se dice con sus sustitutos: «Nata (o Leche evaporada)». |
+| Filtro «Que lleve» | Cuenta también los sustitutos y lo opcional. |
+| Filtro «Sin» | Descarta solo si el ingrediente es una línea obligatoria y principal sin ningún sustituto fuera de «Sin». |
+| Lista de la compra | Entra la principal; el detalle dice «se puede cambiar por …». Lo opcional entra con «Opcional · …» (o «; opcional en X» si otra receta lo necesita). |
+
+**8.2, paso 1, sugerencias.** El campo «Producto» de «Añadir a mano» sugiere (servicio `ListaCompraSugerencias`), por este orden: mis productos, lo que ya escribí a mano en mis listas (con la última cantidad) y los ingredientes. Al elegir uno se rellenan su pasillo y su cantidad si están vacíos. Lo añadido a mano se enlaza con mi producto o con el ingrediente si el nombre coincide, y toma su pasillo si no se eligió.
+
+**8.2, paso 2, «Mis productos»** (`/mis-productos`, entidad `Producto`, privada de cada usuario):
+- Campos: nombre (único por usuario, sin distinguir mayúsculas), pasillo, ingrediente, envase (cantidad y unidad: g, kg, ml, l o ud), habitual y cantidad de siempre.
+- En la lista:
+  - «Añadir habituales» enseña los habituales marcados, salvo los que ya están en la lista.
+  - El botón de marcador de cada producto lo guarda en «Mis productos».
+- Al generar la lista desde el menú, el ingrediente sale como mi producto (el habitual o, si hay varios, el primero por nombre). Si el envase es compatible, dice cuántos hacen falta: «1,75 l (2 × 1 l)».
+- Al fusionar ingredientes, mis productos pasan al que se queda.
+
+**8.3, enlaces y «modo súper».**
+- `ProductoEnlace`: URL de la ficha y «ya está en mi lista guardada de esa tienda». No hay lista cerrada de supermercados: se deduce de la URL (`Util\Supermercado`). Las cadenas conocidas por su nombre en el dominio (tienda.froiz.com → Froiz, gadisline.com → Gadis); las demás, por su dominio. Solo un enlace por supermercado y producto.
+- En la lista, «Comprar en: Froiz / Gadis…» (los supermercados de mis enlaces, `?super=`) pone en cada producto pendiente:
+  - «Abrir en Gadis» (pestaña nueva, `noopener noreferrer`);
+  - la etiqueta «ya en tu lista de Gadis»;
+  - o «sin enlace», con un atajo para guardarlo y añadir el enlace, que vuelve a la lista en el mismo modo.
+- Un resumen cuenta lo que ya está en tu lista de la tienda, lo que tiene enlace y lo que no.
+- El nivel 3 (llenar el carrito automáticamente) no se hace, como se propuso.
+
+**Migración** `Version20261213090840`, sin cambios de datos. Copia previa de `receta_ingrediente` y `lista_compra_item` en `var/backups/cocina-antes-seccion8-20261213.sql`. Se ha probado hacia atrás y hacia delante.
+
+**Tests:**
+- `tests/Cocina/IngredientesOpcionalesTest.php` (4) y `ProductoTest.php` (7).
+- Además se probaron en MariaDB los sustitutos (la clave a la propia tabla, quitar la principal y borrar la receta) y el flujo producto → lista → modo súper.
+- Suite completa: 152 tests en verde.

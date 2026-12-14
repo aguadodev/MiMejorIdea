@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mis productos{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-tags"></i> Mis productos</h2>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ path('app_lista_compra_index') }}" class="btn btn-outline-primary"><i class="fas fa-shopping-cart"></i> Listas</a>
+            <a href="{{ path('app_producto_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nuevo producto</a>
+        </div>
+    </div>
+
+    <p class="text-muted">
+        Lo que compras de verdad, con su marca y su envase: también lo que no es comida (papel, detergente...).
+        Los <strong>habituales</strong> se añaden de una vez a cualquier lista; si un producto es un ingrediente, la lista hecha desde el menú lo usa;
+        y con sus enlaces a la tienda online, la lista te lleva directo a cada ficha.
+    </p>
+
+    {% if productos is empty %}
+        <div class="alert alert-info">
+            Aún no tienes productos. Crea uno nuevo, o guárdalo desde una lista de la compra con el botón <i class="fas fa-bookmark"></i> de cada producto.
+        </div>
+    {% else %}
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="productos">
+                    <thead><tr><th>Producto</th><th>Pasillo</th><th>Ingrediente</th><th>Envase</th><th>Habitual</th><th>Tiendas</th></tr></thead>
+                    <tbody>
+                        {% for producto in productos %}
+                            <tr>
+                                <td><a href="{{ path('app_producto_edit', {id: producto.id}) }}">{{ producto.nombre }}</a></td>
+                                <td>{{ producto.pasillo ? producto.pasillo.label : 'Otros' }}</td>
+                                <td>{{ producto.ingrediente ? producto.ingrediente.nombre : '—' }}</td>
+                                <td>{{ producto.envase ?? '—' }}</td>
+                                <td>{% if producto.habitual %}<i class="fas fa-check text-success" title="Habitual"></i> {{ producto.cantidadHabitual }}{% endif %}</td>
+                                <td>
+                                    {% for enlace in producto.enlaces %}
+                                        <a href="{{ enlace.url }}" target="_blank" rel="noopener noreferrer" class="badge bg-light text-dark border">{{ enlace.supermercadoNombre }}</a>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

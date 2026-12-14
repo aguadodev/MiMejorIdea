@@ -4,17 +4,18 @@ namespace App\Security\Voter;
 
 use App\Entity\ListaCompra;
 use App\Entity\Menu;
+use App\Entity\Producto;
 use App\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * Menús semanales y listas de la compra: son privados de su propietario
+ * Menús semanales, listas de la compra y «Mis productos»: son privados de su propietario
  * (tampoco los ve el administrador). Una lista compartida con su enlace
  * secreto se abre por otra ruta, sin pasar por aquí.
  *
- * @extends Voter<string, Menu|ListaCompra>
+ * @extends Voter<string, Menu|ListaCompra|Producto>
  */
 final class CocinaPlanVoter extends Voter
 {
@@ -22,7 +23,7 @@ final class CocinaPlanVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return $attribute === self::GESTIONAR && ($subject instanceof Menu || $subject instanceof ListaCompra);
+        return $attribute === self::GESTIONAR && ($subject instanceof Menu || $subject instanceof ListaCompra || $subject instanceof Producto);
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool

@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Añadir habituales · {{ lista.nombre }}{% endblock %}
+
+{% block body %}
+    <h2><i class="fas fa-redo"></i> Añadir habituales</h2>
+    <p class="text-muted">
+        A <a href="{{ path('app_lista_compra_show', {id: lista.id}) }}">{{ lista.nombre }}</a>.
+        Desmarca lo que esta vez no hace falta. Lo que ya está en la lista sale sin marcar.
+    </p>
+
+    {% if habituales is empty %}
+        <div class="alert alert-info">
+            No tienes productos habituales. Márcalos como «Lo compro casi siempre» en <a href="{{ path('app_producto_index') }}">Mis productos</a>.
+        </div>
+    {% else %}
+        <form method="post" id="form-habituales">
+            <input type="hidden" name="_token" value="{{ csrf_token('habituales' ~ lista.id) }}">
+            <div class="card">
+                <div class="card-body">
+                    <div class="mb-2 small">
+                        <button type="button" class="btn btn-link btn-sm p-0" data-marcar="1">Marcar todos</button> ·
+                        <button type="button" class="btn btn-link btn-sm p-0" data-marcar="0">Ninguno</button>
+                    </div>
+                    {% for producto in habituales %}
+                        {% set ya = enLista[producto.id] is defined %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="productos[]" value="{{ producto.id }}" id="habitual-{{ producto.id }}" {{ ya ? '' : 'checked' }}>
+                            <label class="form-check-label" for="habitual-{{ producto.id }}">
+                                {{ producto.nombre }}
+                                {% if producto.cantidadHabitual %}<strong>· {{ producto.cantidadHabitual }}</strong>{% endif %}
+                                <span class="text-muted small">({{ producto.pasillo ? producto.pasillo.label : 'Otros' }})</span>
+                                {% if ya %}<span class="badge bg-light text-dark border">ya está en la lista</span>{% endif %}
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <button class="btn btn-primary"><i class="fas fa-plus"></i> Añadir a la lista</button>
+            <a href="{{ path('app_lista_compra_show', {id: lista.id}) }}" class="btn btn-secondary">Cancelar</a>
+        </form>
+        <script>
+            document.querySelectorAll('[data-marcar]').forEach((b) => b.addEventListener('click', () => {
+                document.querySelectorAll('#form-habituales [name="productos[]"]').forEach((c) => { c.checked = b.dataset.marcar === '1'; });
+            }));
+        </script>
+    {% endif %}
+{% endblock %}

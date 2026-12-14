@@ -1,7 +1,11 @@
 {#
     Productos agrupados por pasillo, con el botón de comprado.
     compartida: true en la página del enlace secreto (sin borrar ni añadir).
+    super: clave del supermercado elegido en el «modo súper» (solo el dueño):
+    cada producto lleva a su ficha en esa tienda.
 #}
+{% set super = compartida ? null : super|default(null) %}
+{% set nombreSuper = super ? supermercados[super] : null %}
 {% if lista.items is empty %}
     <p class="text-muted" id="lista-vacia">La lista está vacía.</p>
 {% else %}
@@ -14,6 +18,7 @@
                         <form method="post" class="form-comprado"
                               action="{{ compartida ? path('app_lista_compra_compartida_comprado', {token: lista.token, item: item.id}) : path('app_lista_compra_item_comprado', {id: lista.id, item: item.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token(compartida ? 'compartida' ~ lista.token : 'lista-item' ~ lista.id) }}">
+                            {% if super %}<input type="hidden" name="super" value="{{ super }}">{% endif %}
                             <button class="btn btn-sm btn-check-item" aria-pressed="{{ item.comprado ? 'true' : 'false' }}" title="Marcar como comprado o pendiente">
                                 <span class="vacio">☐</span><span class="hecho">☑</span>
                             </button>
@@ -23,10 +28,36 @@
                             {% if item.cantidad %}<strong class="cantidad text-nowrap">· {{ item.cantidad }}</strong>{% endif %}
                             {% if item.manual %}<span class="badge bg-light text-dark border">a mano</span>{% endif %}
                             {% if item.detalle %}<div class="small text-muted detalle">{{ item.detalle }}</div>{% endif %}
+                            {% if super and not item.comprado %}
+                                {% set enlace = item.producto ? item.producto.enlace(super) : null %}
+                                <div class="tienda mt-1 no-print">
+                                    {% if enlace %}
+                                        <a href="{{ enlace.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success py-0 ir-tienda"><i class="fas fa-external-link-alt"></i> Abrir en {{ nombreSuper }}</a>
+                                        {% if enlace.enMiLista %}<span class="badge bg-success en-mi-lista">ya en tu lista de {{ nombreSuper }}</span>{% endif %}
+                                    {% elseif item.producto %}
+                                        <span class="badge bg-warning text-dark sin-enlace">sin enlace a {{ nombreSuper }}</span>
+                                        <a href="{{ path('app_producto_edit', {id: item.producto.id, lista: lista.id, super: super}) }}" class="small">Añadir el enlace</a>
+                                    {% else %}
+                                        <span class="badge bg-warning text-dark sin-enlace">sin enlace a {{ nombreSuper }}</span>
+                                        <form method="post" action="{{ path('app_lista_compra_item_producto', {id: lista.id, item: item.id}) }}" class="d-inline">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('lista-item' ~ lista.id) }}">
+                                            <input type="hidden" name="super" value="{{ super }}">
+                                            <button class="btn btn-link btn-sm p-0 align-baseline">Guardarlo en mis productos y añadir el enlace</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
                         </div>
-                        {% if not compartida %}
-                            <form method="post" action="{{ path('app_lista_compra_item_delete', {id: lista.id, item: item.id}) }}" class="no-print">
+                        {% if not compartida and not item.producto and not super %}
+                            <form method="post" action="{{ path('app_lista_compra_item_producto', {id: lista.id, item: item.id}) }}" class="no-print">
                                 <input type="hidden" name="_token" value="{{ csrf_token('lista-item' ~ lista.id) }}">
+                                <button class="btn btn-sm btn-link text-secondary p-0 guardar-producto" title="Guardar en mis productos (para enlazarlo con la tienda o hacerlo habitual)" aria-label="Guardar {{ item.nombre }} en mis productos"><i class="far fa-bookmark"></i></button>
+                            </form>
+                        {% endif %}
+                        {% if not compartida %}
+                            <form method="post" action="{{ path('app_lista_compra_item_delete', {id: lista.id, item: item.id}) }}" class="no-print form-quitar">
+                                <input type="hidden" name="_token" value="{{ csrf_token('lista-item' ~ lista.id) }}">
+                                {% if super %}<input type="hidden" name="super" value="{{ super }}">{% endif %}
                                 <button class="btn btn-sm btn-link text-danger p-0" title="Quitar (p. ej. porque ya lo tienes)" aria-label="Quitar {{ item.nombre }}">&times;</button>
                             </form>
                         {% endif %}
@@ -42,6 +73,7 @@
     .btn-check-item .hecho, .comprado .btn-check-item .vacio { display: none; }
     .comprado .btn-check-item .hecho { display: inline; color: #31ce36; }
     .item.comprado .nombre, .item.comprado .cantidad { text-decoration: line-through; opacity: .5; }
+    .item.comprado .tienda { display: none; }
 </style>
 <script>
     // Marcar sin recargar la página; si falla, se envía el formulario normal

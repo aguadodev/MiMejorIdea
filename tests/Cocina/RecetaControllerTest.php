@@ -358,7 +358,7 @@ final class RecetaControllerTest extends DatabaseWebTestCase
         $this->client->request('GET', '/receta/' . $receta->getId() . '/json');
         $data = json_decode((string) $this->client->getResponse()->getContent(), true, 512, \JSON_THROW_ON_ERROR);
         self::assertSame(8, $data['raciones']);
-        self::assertSame(['nombre' => 'Harina', 'cantidad' => 250, 'unidad' => 'g', 'nota' => null], $data['ingredientes'][0]);
+        self::assertSame(['nombre' => 'Harina', 'cantidad' => 250, 'unidad' => 'g', 'nota' => null, 'opcional' => false, 'alternativa' => false], $data['ingredientes'][0]);
         self::assertArrayNotHasKey('notas', $data);
     }
 

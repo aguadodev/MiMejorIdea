@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nuevo producto{% endblock %}
+
+{% block body %}
+    <h2>Nuevo producto</h2>
+    {{ include('producto/_form.html.twig', {button_label: 'Guardar el producto'}) }}
+    {% if lista %}
+        <a href="{{ path('app_lista_compra_show', {id: lista.id}) }}" class="btn btn-secondary mt-2">Volver a la lista</a>
+    {% else %}
+        <a href="{{ path('app_producto_index') }}" class="btn btn-secondary mt-2">Volver a mis productos</a>
+    {% endif %}
+{% endblock %}

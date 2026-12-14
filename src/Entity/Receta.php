@@ -328,14 +328,58 @@ class Receta
     }
 
     /**
-     * Numera las líneas en el orden en que están (tras editar el formulario).
+     * Añade un sustituto de la última línea principal («o bien…»).
+     */
+    public function addAlternativa(Ingrediente $ingrediente, ?string $cantidad = null, ?Unidad $unidad = null, ?string $nota = null): static
+    {
+        $this->addIngrediente($ingrediente, $cantidad, $unidad, $nota);
+        $this->lineas->last()->setAlternativa(true);
+        $this->renumerarLineas();
+
+        return $this;
+    }
+
+    /**
+     * Numera las líneas en el orden en que están (tras editar el formulario)
+     * y enlaza cada alternativa con la línea principal anterior. Una
+     * alternativa sin principal delante pasa a ser principal. Las
+     * alternativas heredan si la principal es opcional.
      */
     public function renumerarLineas(): void
     {
         $posicion = 0;
+        $principal = null;
         foreach ($this->lineas as $linea) {
             $linea->setPosicion($posicion++);
+            if ($linea->isAlternativa() && $principal !== null) {
+                $linea->setAlternativaDe($principal)->setOpcional($principal->isOpcional());
+            } else {
+                $linea->setAlternativaDe(null);
+                $principal = $linea;
+            }
         }
+    }
+
+    /**
+     * Líneas agrupadas: cada principal con sus sustitutos, en orden.
+     *
+     * @return list<array{principal: RecetaIngrediente, alternativas: list<RecetaIngrediente>}>
+     */
+    public function getGruposLineas(): array
+    {
+        $grupos = [];
+        $indice = [];
+        foreach ($this->lineas as $linea) {
+            $principal = $linea->getAlternativaDe();
+            if ($principal !== null && isset($indice[spl_object_id($principal)])) {
+                $grupos[$indice[spl_object_id($principal)]]['alternativas'][] = $linea;
+                continue;
+            }
+            $indice[spl_object_id($linea)] = \count($grupos);
+            $grupos[] = ['principal' => $linea, 'alternativas' => []];
+        }
+
+        return $grupos;
     }
 
     /**

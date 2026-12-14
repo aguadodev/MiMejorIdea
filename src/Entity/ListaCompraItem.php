@@ -30,6 +30,11 @@ class ListaCompraItem
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Ingrediente $ingrediente = null;
 
+    /** Uno de «Mis productos» (para sus enlaces a las tiendas); null si no lo es o si se borró. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Producto $producto = null;
+
     #[ORM\Column(length: 255)]
     #[Assert\NotBlank(message: 'Escribe qué hay que comprar.')]
     #[Assert\Length(max: 255)]
@@ -80,6 +85,18 @@ class ListaCompraItem
     public function setIngrediente(?Ingrediente $ingrediente): static
     {
         $this->ingrediente = $ingrediente;
+
+        return $this;
+    }
+
+    public function getProducto(): ?Producto
+    {
+        return $this->producto;
+    }
+
+    public function setProducto(?Producto $producto): static
+    {
+        $this->producto = $producto;
 
         return $this;
     }

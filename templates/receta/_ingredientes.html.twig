@@ -2,8 +2,27 @@
     Lista de ingredientes con selector de raciones. Se usa en la ficha y en la
     vista de cocina. Cada cantidad lleva su valor base en data-cantidad y el
     script la recalcula al cambiar las raciones.
+    Cada línea principal lleva detrás sus sustitutos («o bien…»); lo opcional
+    sale atenuado.
 #}
 {% import '_macros.html.twig' as m %}
+
+{% macro cantidad(linea) %}
+    {%- import '_macros.html.twig' as m -%}
+    {%- set c = linea.cantidadNumero -%}
+    {%- if c is not null -%}
+        <strong class="text-nowrap">
+            <span data-cantidad="{{ c }}">{{ m.numero(c) }}</span>
+            {%- if linea.unidad and linea.unidad.value != 'ud' %}
+                <span data-unidad-1="{{ linea.unidad.abreviatura(1) }}" data-unidad-n="{{ linea.unidad.abreviatura(2) }}">{{ linea.unidad.abreviatura(c) }}</span>
+            {%- endif -%}
+        </strong>
+    {% elseif linea.unidad -%}
+        <strong>{{ linea.unidad.label }}</strong>
+    {% endif -%}
+    {{ linea.ingrediente.nombre }}
+    {%- if linea.nota %}<span class="text-muted">, {{ linea.nota }}</span>{% endif %}
+{%- endmacro %}
 
 {% if receta.raciones %}
     <div class="selector-raciones d-flex align-items-center gap-2 mb-2" data-raciones-base="{{ receta.raciones }}">
@@ -19,21 +38,14 @@
     <p class="text-muted">Sin ingredientes.</p>
 {% else %}
     <ul class="lista-ingredientes list-unstyled mb-0">
-        {% for linea in receta.lineas %}
-            {% set c = linea.cantidadNumero %}
-            <li class="py-1 border-bottom">
-                {% if c is not null %}
-                    <strong class="text-nowrap">
-                        <span data-cantidad="{{ c }}">{{ m.numero(c) }}</span>
-                        {%- if linea.unidad and linea.unidad.value != 'ud' %}
-                            <span data-unidad-1="{{ linea.unidad.abreviatura(1) }}" data-unidad-n="{{ linea.unidad.abreviatura(2) }}">{{ linea.unidad.abreviatura(c) }}</span>
-                        {%- endif -%}
-                    </strong>
-                {% elseif linea.unidad %}
-                    <strong>{{ linea.unidad.label }}</strong>
-                {% endif %}
-                {{ linea.ingrediente.nombre }}
-                {%- if linea.nota %}<span class="text-muted">, {{ linea.nota }}</span>{% endif %}
+        {% for grupo in receta.gruposLineas %}
+            {% set linea = grupo.principal %}
+            <li class="py-1 border-bottom {{ linea.opcional ? 'opcional text-muted' }}">
+                {{ _self.cantidad(linea) }}
+                {%- for alternativa in grupo.alternativas %}
+                    <span class="alternativa">(o {{ _self.cantidad(alternativa) }})</span>
+                {%- endfor %}
+                {% if linea.opcional %}<span class="badge bg-light text-dark border">opcional</span>{% endif %}
             </li>
         {% endfor %}
     </ul>

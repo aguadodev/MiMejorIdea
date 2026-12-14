@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\ListaCompra;
 use App\Entity\Location;
 use App\Entity\Menu;
+use App\Entity\Producto;
 use App\Entity\Receta;
 use App\Entity\Tema;
 use App\Entity\User;
@@ -95,6 +96,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             'recetas' => $contar(Receta::class, 'user'),
             'menus' => $contar(Menu::class, 'user'),
             'listas' => $contar(ListaCompra::class, 'user'),
+            'productos' => $contar(Producto::class, 'user'),
             'temas' => $contar(Tema::class, 'propietario'),
             'viajes' => $contar(Viaje::class, 'conductor'),
             'solicitudes' => $contar(ViajeSolicitud::class, 'pasajero'),

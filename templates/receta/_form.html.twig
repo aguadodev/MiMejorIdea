@@ -1,12 +1,16 @@
 {# Fila de ingrediente (también se usa como prototipo para añadir nuevas) #}
 {% macro linea(campo) %}
-    <div class="row g-2 align-items-start fila-coleccion border-bottom pb-2 mb-2">
+    <div class="row g-2 align-items-start fila-coleccion fila-linea border-bottom pb-2 mb-2 {{ campo.alternativa.vars.data ? 'es-alternativa' }}">
         <div class="col-4 col-md-2">{{ form_widget(campo.cantidad) }}{{ form_errors(campo.cantidad) }}</div>
         <div class="col-8 col-md-2">{{ form_widget(campo.unidad) }}{{ form_errors(campo.unidad) }}</div>
         <div class="col-12 col-md-4">{{ form_widget(campo.ingrediente) }}{{ form_errors(campo.ingrediente) }}</div>
         <div class="col-10 col-md-3">{{ form_widget(campo.nota) }}{{ form_errors(campo.nota) }}</div>
         <div class="col-2 col-md-1 text-end">
             <button type="button" class="btn btn-outline-danger btn-sm" data-quitar title="Quitar ingrediente"><i class="fas fa-trash"></i></button>
+        </div>
+        <div class="col-12 d-flex flex-wrap gap-3 small">
+            <div class="marca-opcional">{{ form_widget(campo.opcional) }}</div>
+            <div>{{ form_widget(campo.alternativa) }}</div>
         </div>
     </div>
 {% endmacro %}
@@ -106,6 +110,10 @@
     <button class="btn btn-primary"><i class="fas fa-save"></i> {{ button_label|default('Guardar') }}</button>
 {{ form_end(form) }}
 
+<style>
+    .fila-linea.es-alternativa { margin-left: 2rem; border-left: 3px solid #dee2e6; padding-left: .5rem; }
+    .fila-linea.es-alternativa .marca-opcional { display: none; }
+</style>
 <script>
     (() => {
         // Añadir y quitar filas de las colecciones (ingredientes y enlaces)
@@ -131,6 +139,27 @@
                 }
             });
         });
+
+        // «o bien»: la fila se sangra bajo la principal y hereda si es opcional
+        const marcarAlternativas = () => {
+            document.querySelectorAll('#receta-lineas .fila-linea').forEach((fila, i) => {
+                const casilla = fila.querySelector('[data-alternativa]');
+                if (i === 0 && casilla) casilla.checked = false;
+                fila.classList.toggle('es-alternativa', !!casilla?.checked);
+            });
+        };
+        document.getElementById('receta-lineas').addEventListener('change', (e) => {
+            if (e.target.matches('[data-alternativa]')) marcarAlternativas();
+        });
+        // Al quitar una principal, su primer sustituto pasa a ser la principal
+        document.getElementById('receta-lineas').addEventListener('click', (e) => {
+            const fila = e.target.closest('[data-quitar]')?.closest('.fila-linea');
+            if (!fila || fila.classList.contains('es-alternativa')) return;
+            const siguiente = fila.nextElementSibling;
+            const casilla = siguiente?.querySelector('[data-alternativa]');
+            if (casilla?.checked) casilla.checked = false;
+            setTimeout(marcarAlternativas);
+        }, true);
 
         // Receta nueva: empieza con unas filas de ingredientes vacías
         const lineas = document.getElementById('receta-lineas');

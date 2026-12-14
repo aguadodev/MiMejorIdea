@@ -13,6 +13,12 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * La cantidad es opcional ("sal al gusto"). Un mismo ingrediente puede
  * aparecer en varias líneas (p. ej. azúcar para la masa y para la cobertura).
+ *
+ * Una línea puede ser opcional («perejil para decorar») o un sustituto de
+ * otra línea de la misma receta («200 ml de nata (o 200 ml de leche
+ * evaporada)»): la alternativa es una línea completa, con su cantidad, que
+ * apunta a la principal (alternativaDe). Lo opcional se decide en la
+ * principal: sus alternativas lo heredan. Ver doc/COCINA.md, sección 8.1.
  */
 #[ORM\Entity(repositoryClass: RecetaIngredienteRepository::class)]
 #[ORM\Table(name: 'receta_ingrediente')]
@@ -49,6 +55,21 @@ class RecetaIngrediente
 
     #[ORM\Column(type: Types::SMALLINT, options: ['default' => 0])]
     private int $posicion = 0;
+
+    /** La receta sale bien sin esto. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $opcional = false;
+
+    /** Línea principal a la que sustituye esta (null si es una línea principal). */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?self $alternativaDe = null;
+
+    /**
+     * Casilla «o bien» del formulario: sustituye a la línea principal anterior.
+     * Receta::renumerarLineas() la convierte en alternativaDe. No se guarda.
+     */
+    private ?bool $alternativa = null;
 
     public function getId(): ?int
     {
@@ -128,6 +149,44 @@ class RecetaIngrediente
     public function setPosicion(int $posicion): static
     {
         $this->posicion = $posicion;
+
+        return $this;
+    }
+
+    public function isOpcional(): bool
+    {
+        return $this->opcional;
+    }
+
+    public function setOpcional(bool $opcional): static
+    {
+        $this->opcional = $opcional;
+
+        return $this;
+    }
+
+    public function getAlternativaDe(): ?self
+    {
+        return $this->alternativaDe;
+    }
+
+    public function setAlternativaDe(?self $principal): static
+    {
+        $this->alternativaDe = $principal;
+        $this->alternativa = $principal !== null;
+
+        return $this;
+    }
+
+    /** Para el formulario: ¿sustituye a la línea principal anterior? */
+    public function isAlternativa(): bool
+    {
+        return $this->alternativa ?? $this->alternativaDe !== null;
+    }
+
+    public function setAlternativa(bool $alternativa): static
+    {
+        $this->alternativa = $alternativa;
 
         return $this;
     }
