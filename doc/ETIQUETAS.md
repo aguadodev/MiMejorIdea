@@ -192,9 +192,8 @@ Sí. `RecetaEtiqueta` ya funciona igual que `TemaEtiqueta`, con el mismo problem
 
 El «Estado de aprendizaje» (Por aprender, Aprendiendo, Dominado) es, como las etiquetas, información personal del propietario del tema.
 
-- **Quién lo ve:** solo el propietario, en la ficha y en el listado. Sin cuenta, otro usuario o el administrador no lo ven; en el listado, la columna «Estado» de un tema ajeno sale vacía.
-- **Filtro «Estado»:** solo trae temas propios, también para el administrador, para que no revele el estado de los ajenos.
-- **Ordenar por «Estado»:** los temas propios, por avance (Por aprender → Aprendiendo → Dominado, o al revés en descendente); los ajenos, siempre al final y por título. Antes se ordenaba alfabéticamente por el valor guardado.
+- **Quién lo ve:** solo el propietario, en la ficha del tema. Sin cuenta, otro usuario o el administrador no lo ven.
+- **Listado general:** el mismo día se quitaron del listado de temas (`/tema`) las columnas, los filtros y la ordenación por tonalidad, dificultad y estado. Una URL antigua con `?tonalidad=`, `?dificultad=`, `?estado=` u `?orden=` de esos campos se ignora y el listado sale completo, ordenado por título. Los tres datos siguen en la ficha y en el formulario del tema. (Durante unas horas el filtro y la ordenación por estado se limitaron a los temas propios; quedó sin uso al quitarlos.)
 - **Edición por el administrador:** el campo no aparece y el estado no cambia. La opción del formulario `con_etiquetas` de `TemaType` pasa a llamarse `datos_personales` y cubre los dos campos.
 - **Sin cambios en la base de datos.** El panel de control ya contaba solo los temas propios, y la página compartida de una etiqueta nunca mostró el estado.
 - **Tests:** `tests/Cancionero/EstadoAprendizajeTest.php`.

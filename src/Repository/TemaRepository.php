@@ -4,7 +4,6 @@ namespace App\Repository;
 
 use App\Entity\Tema;
 use App\Entity\User;
-use App\Enum\TemaEstado;
 use App\Enum\Visibilidad;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -27,9 +26,6 @@ class TemaRepository extends ServiceEntityRepository
         'titulo' => 't.titulo',
         'autor' => 't.autor',
         'anio' => 't.anio',
-        'tonalidad' => 't.tonalidad',
-        'dificultad' => 't.dificultad',
-        'estado' => 't.estado',
         'creado' => 't.createdAt',
         'actualizado' => 't.updatedAt',
     ];
@@ -43,8 +39,7 @@ class TemaRepository extends ServiceEntityRepository
      * Temas visibles para el usuario que cumplen los criterios del filtro.
      *
      * @param array{
-     *     q?: ?string, etiqueta?: ?string, tonalidad?: ?string, dificultad?: ?int,
-     *     estado?: ?TemaEstado, ambito?: ?string, orden?: ?string, direccion?: ?string
+     *     q?: ?string, etiqueta?: ?string, ambito?: ?string, orden?: ?string, direccion?: ?string
      * } $criterios
      *
      * @return Tema[]
@@ -79,35 +74,9 @@ class TemaRepository extends ServiceEntityRepository
             ))->setParameter('etiqueta', mb_strtolower($etiqueta))->setParameter('usuarioEtiqueta', $user);
         }
 
-        if (!empty($criterios['tonalidad'])) {
-            $qb->andWhere('t.tonalidad = :tonalidad')->setParameter('tonalidad', $criterios['tonalidad']);
-        }
-
-        if (!empty($criterios['dificultad'])) {
-            $qb->andWhere('t.dificultad = :dificultad')->setParameter('dificultad', (int) $criterios['dificultad']);
-        }
-
-        // El estado de aprendizaje es privado: filtrar por él solo trae temas
-        // propios (también al administrador)
-        if (($criterios['estado'] ?? null) instanceof TemaEstado) {
-            $qb->andWhere('t.estado = :estado AND t.propietario = :yo')
-                ->setParameter('estado', $criterios['estado']->value)
-                ->setParameter('yo', $user);
-        }
-
         $campo = self::ORDENES[$criterios['orden'] ?? ''] ?? self::ORDENES['titulo'];
         $direccion = strtolower((string) ($criterios['direccion'] ?? '')) === 'desc' ? 'DESC' : 'ASC';
-        if ($campo === self::ORDENES['estado']) {
-            // Los propios, por avance del aprendizaje; los ajenos, siempre al
-            // final y por título, sin revelar su estado
-            $qb->addSelect('CASE WHEN t.propietario = :yo THEN 0 ELSE 1 END AS HIDDEN ajeno')
-                ->addSelect("CASE WHEN t.propietario != :yo THEN 0 WHEN t.estado = 'por_aprender' THEN 1 WHEN t.estado = 'aprendiendo' THEN 2 ELSE 3 END AS HIDDEN avance")
-                ->setParameter('yo', $user)
-                ->orderBy('ajeno', 'ASC')
-                ->addOrderBy('avance', $direccion);
-        } else {
-            $qb->orderBy($campo, $direccion);
-        }
+        $qb->orderBy($campo, $direccion);
         if ($campo !== 't.titulo') {
             $qb->addOrderBy('t.titulo', 'ASC');
         }

@@ -367,9 +367,11 @@ final class TemaControllerTest extends DatabaseWebTestCase
         self::assertSame(['Hotel California', 'Stairway to Heaven'], $this->titulosListado(['etiqueta' => 'rock']));
         self::assertSame(['Garota de Ipanema'], $this->titulosListado(['q' => 'JOBIM']));
         self::assertSame(['Stairway to Heaven'], $this->titulosListado(['q' => 'heaven']));
-        self::assertSame(['Hotel California'], $this->titulosListado(['tonalidad' => 'Bm']));
-        self::assertSame(['Stairway to Heaven'], $this->titulosListado(['dificultad' => '5']));
-        self::assertSame(['Garota de Ipanema'], $this->titulosListado(['estado' => 'dominado']));
+        // Tonalidad, dificultad y estado ya no son filtros del listado: se ignoran
+        self::assertSame(['Garota de Ipanema', 'Hotel California', 'Stairway to Heaven'], $this->titulosListado(['tonalidad' => 'Bm', 'dificultad' => '5', 'estado' => 'dominado']));
+        $crawler = $this->client->request('GET', '/tema');
+        self::assertSame(0, $crawler->filter('select[name="tonalidad"], select[name="dificultad"], select[name="estado"]')->count());
+        self::assertSame(['Título', 'Autor', 'Año', 'Etiquetas', 'Enlaces', 'Modificado', ''], $crawler->filter('#temas thead th')->each(fn ($th) => trim($th->text())));
         // La etiqueta muestra todas las del tema, no sólo la filtrada
         $this->client->request('GET', '/tema', ['etiqueta' => 'clásicos']);
         self::assertSelectorTextContains('#temas tbody', 'Rock');
@@ -385,8 +387,8 @@ final class TemaControllerTest extends DatabaseWebTestCase
 
         self::assertSame(['A', 'B', 'C'], $this->titulosListado());
         self::assertSame(['C', 'B', 'A'], $this->titulosListado(['orden' => 'titulo', 'direccion' => 'desc']));
-        self::assertSame(['B', 'C', 'A'], $this->titulosListado(['orden' => 'dificultad']));
-        self::assertSame(['A', 'C', 'B'], $this->titulosListado(['orden' => 'dificultad', 'direccion' => 'desc']));
+        // Ya no se ordena por dificultad: vuelve al título
+        self::assertSame(['A', 'B', 'C'], $this->titulosListado(['orden' => 'dificultad']));
         self::assertSame(['C', 'B', 'A'], $this->titulosListado(['orden' => 'anio']));
     }
 

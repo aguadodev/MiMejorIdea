@@ -9,8 +9,8 @@ use App\Enum\Visibilidad;
 use App\Tests\DatabaseWebTestCase;
 
 /**
- * El estado de aprendizaje es privado: solo lo ve, filtra y ordena el
- * propietario del tema (doc/ETIQUETAS.md, sección 9).
+ * El estado de aprendizaje es privado: solo lo ve el propietario del tema,
+ * en la ficha (doc/ETIQUETAS.md, sección 9).
  */
 final class EstadoAprendizajeTest extends DatabaseWebTestCase
 {
@@ -24,15 +24,6 @@ final class EstadoAprendizajeTest extends DatabaseWebTestCase
         return $tema;
     }
 
-    /** @return string[] */
-    private function titulos(array $query = []): array
-    {
-        $crawler = $this->client->request('GET', '/tema', $query);
-        self::assertResponseIsSuccessful();
-
-        return $crawler->filter('#temas tbody td:first-child a')->each(fn ($a) => $a->text());
-    }
-
     public function testSoloElPropietarioVeElEstado(): void
     {
         $yo = $this->crearUsuario('yo@example.test');
@@ -44,13 +35,10 @@ final class EstadoAprendizajeTest extends DatabaseWebTestCase
         self::assertSelectorNotExists('#estado-aprendizaje');
         self::assertStringNotContainsString('Dominado', (string) $this->client->getResponse()->getContent());
 
-        // Otro usuario: ni en la ficha ni en el listado
+        // Otro usuario
         $this->client->loginUser($this->crearUsuario('otro@example.test'));
         $this->client->request('GET', '/tema/' . $tema->getId());
         self::assertSelectorNotExists('#estado-aprendizaje');
-        $crawler = $this->client->request('GET', '/tema');
-        self::assertSame(['Alfonsina y el mar'], $crawler->filter('#temas tbody td:first-child a')->each(fn ($a) => $a->text()));
-        self::assertSame(0, $crawler->filter('#temas tbody .badge')->reduce(fn ($b) => $b->text() === 'Dominado')->count());
 
         // El administrador tampoco
         $this->client->loginUser($this->crearAdmin());
@@ -61,35 +49,6 @@ final class EstadoAprendizajeTest extends DatabaseWebTestCase
         $this->client->loginUser($yo);
         $this->client->request('GET', '/tema/' . $tema->getId());
         self::assertSelectorTextContains('#estado-aprendizaje', 'Dominado');
-    }
-
-    public function testFiltrarYOrdenarPorEstadoSoloUsaLosPropios(): void
-    {
-        $yo = $this->crearUsuario('yo@example.test');
-        $otro = $this->crearUsuario('otro@example.test');
-        $this->tema($yo, 'Mío dominado', TemaEstado::DOMINADO);
-        $this->tema($yo, 'Mío por aprender', TemaEstado::POR_APRENDER);
-        $this->tema($yo, 'Mío aprendiendo', TemaEstado::APRENDIENDO);
-        $this->tema($otro, 'Ajeno dominado', TemaEstado::DOMINADO);
-        $this->tema($otro, 'Ajeno aprendiendo', TemaEstado::APRENDIENDO);
-
-        $this->client->loginUser($yo);
-        // El filtro no revela el estado de los temas ajenos
-        self::assertSame(['Mío dominado'], $this->titulos(['estado' => 'dominado']));
-
-        // Los propios por avance; los ajenos al final, por título
-        self::assertSame(
-            ['Mío por aprender', 'Mío aprendiendo', 'Mío dominado', 'Ajeno aprendiendo', 'Ajeno dominado'],
-            $this->titulos(['orden' => 'estado'])
-        );
-        self::assertSame(
-            ['Mío dominado', 'Mío aprendiendo', 'Mío por aprender', 'Ajeno aprendiendo', 'Ajeno dominado'],
-            $this->titulos(['orden' => 'estado', 'direccion' => 'desc'])
-        );
-
-        // Tampoco el administrador filtra por el estado de otros
-        $this->client->loginUser($this->crearAdmin());
-        self::assertSame([], $this->titulos(['estado' => 'dominado']));
     }
 
     public function testElAdministradorNoTocaElEstadoAlEditarUnTemaAjeno(): void

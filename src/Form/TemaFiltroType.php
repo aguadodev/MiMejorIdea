@@ -2,12 +2,9 @@
 
 namespace App\Form;
 
-use App\Entity\Tema;
-use App\Enum\TemaEstado;
 use App\Repository\TemaRepository;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\SearchType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -42,31 +39,12 @@ class TemaFiltroType extends AbstractType
                 'placeholder' => 'Todas',
                 'required' => false,
             ])
-            ->add('tonalidad', ChoiceType::class, [
-                'choices' => array_combine(Tema::TONALIDADES, Tema::TONALIDADES),
-                'placeholder' => 'Todas',
-                'required' => false,
-            ])
-            ->add('dificultad', ChoiceType::class, [
-                'choices' => TemaType::DIFICULTADES,
-                'placeholder' => 'Todas',
-                'required' => false,
-            ])
-            ->add('estado', EnumType::class, [
-                'class' => TemaEstado::class,
-                'choice_label' => fn (TemaEstado $estado) => $estado->label(),
-                'placeholder' => 'Todos',
-                'required' => false,
-            ])
             ->add('orden', ChoiceType::class, [
                 'label' => 'Ordenar por',
                 'choices' => [
                     'Título' => 'titulo',
                     'Autor' => 'autor',
                     'Año' => 'anio',
-                    'Tonalidad' => 'tonalidad',
-                    'Dificultad' => 'dificultad',
-                    'Estado' => 'estado',
                     'Fecha de alta' => 'creado',
                     'Última modificación' => 'actualizado',
                 ],
