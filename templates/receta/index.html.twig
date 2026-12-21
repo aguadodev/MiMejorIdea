@@ -22,6 +22,7 @@
         <div class="d-flex gap-2">
             <a href="{{ path('app_receta_que_cocino') }}" class="btn btn-outline-success"><i class="fas fa-question-circle"></i> ¿Qué cocino?</a>
             {% if is_granted('ROLE_USER') %}
+                <a href="{{ path('app_receta_etiqueta_index') }}" class="btn btn-outline-primary"><i class="fas fa-tags"></i> Mis etiquetas</a>
                 <a href="{{ path('app_receta_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nueva receta</a>
             {% endif %}
         </div>
@@ -54,6 +55,13 @@
     </div>
 
     <p class="text-muted small">{{ recetas|length }} {{ recetas|length == 1 ? 'receta' : 'recetas' }}</p>
+
+    {% if etiquetaFiltrada %}
+        <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2" id="etiqueta-filtrada">
+            <span><i class="fas fa-tag"></i> Tu etiqueta <strong>{{ etiquetaFiltrada.nombre }}</strong>{% if etiquetaFiltrada.compartida %} <span class="badge bg-info"><i class="fas fa-link"></i> compartida</span>{% endif %}</span>
+            <a href="{{ path('app_receta_etiqueta_show', {id: etiquetaFiltrada.id, _fragment: 'compartir'}) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-share-alt"></i> {{ etiquetaFiltrada.compartida ? 'Ver el enlace' : 'Compartir esta lista' }}</a>
+        </div>
+    {% endif %}
 
     {# LISTADO #}
     <div class="table-responsive">
@@ -89,7 +97,7 @@
                     <td>{{ t.estrellas(receta.dificultad) }}</td>
                     <td class="text-center">{{ receta.lineas|length ?: '' }}</td>
                     <td>
-                        {% for etiqueta in receta.etiquetas %}
+                        {% for etiqueta in receta.etiquetasDe(app.user) %}
                             <a href="{{ path('app_receta_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
                         {% endfor %}
                     </td>

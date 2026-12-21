@@ -1,0 +1,123 @@
+{#
+    Ficha de una etiqueta: renombrar, compartir con enlace y borrar.
+    config: ver AbstractEtiquetaController::config().
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ etiqueta.nombre }} · {{ config.titulo }}{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <div>
+            <h2 class="mb-0"><i class="fas fa-tag"></i> {{ etiqueta.nombre }}</h2>
+            <div class="text-muted">{{ contenidos|length }} {{ contenidos|length == 1 ? config.uno : config.varios }}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if contenidos is not empty %}
+                <a href="{{ path(config.listado, {etiqueta: etiqueta.nombre|lower}) }}" class="btn btn-outline-primary"><i class="{{ config.icono }}"></i> Ver en el listado</a>
+            {% endif %}
+            <a href="{{ path(config.prefijo ~ 'index') }}" class="btn btn-secondary">Mis etiquetas</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header"><div class="card-title">{{ config.varios|capitalize }}</div></div>
+                <div class="card-body">
+                    {% if contenidos is empty %}
+                        <p class="text-muted mb-0">{{ config.ninguno }} tiene esta etiqueta.</p>
+                    {% else %}
+                        <ul class="list-unstyled mb-0" id="contenidos">
+                            {% for contenido in contenidos %}
+                                <li class="py-1 border-bottom d-flex justify-content-between gap-2">
+                                    {{ include(config.item, {contenido: contenido}) }}
+                                    <span class="text-muted small text-nowrap" title="{{ contenido.visibilidad.label }}"><i class="{{ contenido.visibilidad.icono }}"></i></span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            {# COMPARTIR #}
+            <div class="card" id="compartir">
+                <div class="card-header"><div class="card-title"><i class="fas fa-share-alt"></i> Compartir esta lista</div></div>
+                <div class="card-body">
+                    {% if etiqueta.compartida %}
+                        {% set enlace = url(config.prefijo ~ 'compartida', {token: etiqueta.token}) %}
+                        <p class="small">Quien tenga este enlace verá la lista, pero solo {{ config.los }} {{ config.varios }} que ya podía ver:</p>
+                        {{ include('etiqueta/_visibles.html.twig') }}
+                        <div class="input-group mb-2">
+                            <input type="text" class="form-control form-control-sm" value="{{ enlace }}" readonly id="enlace-compartido">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-copiar="#enlace-compartido">Copiar</button>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{{ enlace }}" target="_blank" class="btn btn-sm btn-outline-primary">Abrir</a>
+                            <a href="https://wa.me/?text={{ (etiqueta.nombre ~ ': ' ~ enlace)|url_encode }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success"><i class="fab fa-whatsapp"></i> Enviar</a>
+                            <form method="post" action="{{ path(config.prefijo ~ 'compartir', {id: etiqueta.id}) }}"
+                                  onsubmit="return confirm('El enlace actual dejará de funcionar. ¿Crear uno nuevo?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('etiqueta' ~ etiqueta.id) }}">
+                                <button class="btn btn-sm btn-outline-secondary">Enlace nuevo</button>
+                            </form>
+                            <form method="post" action="{{ path(config.prefijo ~ 'compartir', {id: etiqueta.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('etiqueta' ~ etiqueta.id) }}">
+                                <input type="hidden" name="accion" value="dejar">
+                                <button class="btn btn-sm btn-outline-danger" id="dejar-de-compartir">Dejar de compartir</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <p class="small">
+                            Crea un enlace secreto para pasar estos {{ config.varios }} a alguien, aunque no tenga cuenta.
+                            Verá el nombre de la etiqueta y solo {{ config.los }} {{ config.varios }} que ya podía ver:
+                        </p>
+                        {{ include('etiqueta/_visibles.html.twig') }}
+                        <form method="post" action="{{ path(config.prefijo ~ 'compartir', {id: etiqueta.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('etiqueta' ~ etiqueta.id) }}">
+                            <button class="btn btn-sm btn-primary" id="crear-enlace"><i class="fas fa-link"></i> Crear enlace</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            {# RENOMBRAR #}
+            <div class="card">
+                <div class="card-header"><div class="card-title">Cambiar el nombre</div></div>
+                <div class="card-body">
+                    <form method="post" action="{{ path(config.prefijo ~ 'renombrar', {id: etiqueta.id}) }}" id="form-renombrar">
+                        <input type="hidden" name="_token" value="{{ csrf_token('etiqueta' ~ etiqueta.id) }}">
+                        <div class="input-group">
+                            <input type="text" name="nombre" class="form-control" value="{{ etiqueta.nombre }}" maxlength="{{ constant('App\\Entity\\EtiquetaInterface::MAX_LONGITUD') }}" required aria-label="Nombre de la etiqueta">
+                            <button class="btn btn-primary">Guardar</button>
+                        </div>
+                        <div class="form-text">Si ya tienes otra etiqueta con ese nombre, se juntan en una.</div>
+                    </form>
+                </div>
+            </div>
+
+            <form method="post" action="{{ path(config.prefijo ~ 'borrar', {id: etiqueta.id}) }}"
+                  onsubmit="return confirm('¿Borrar la etiqueta «{{ etiqueta.nombre|e('js') }}»? {{ config.los|capitalize }} {{ config.varios }} no se borran.');">
+                <input type="hidden" name="_token" value="{{ csrf_token('etiqueta' ~ etiqueta.id) }}">
+                <button class="btn btn-outline-danger" id="borrar-etiqueta"><i class="fas fa-trash"></i> Borrar la etiqueta</button>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        document.querySelectorAll('[data-copiar]').forEach((boton) => boton.addEventListener('click', async () => {
+            const campo = document.querySelector(boton.dataset.copiar);
+            try {
+                await navigator.clipboard.writeText(campo.value);
+            } catch {
+                campo.select();
+                document.execCommand('copy');
+            }
+            boton.textContent = '¡Copiado!';
+        }));
+    </script>
+{% endblock %}

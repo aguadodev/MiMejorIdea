@@ -9,12 +9,9 @@
             <h2 class="mb-0">{{ receta.titulo }}</h2>
             <div class="mt-1">
                 {% if receta.tipo %}<span class="badge bg-secondary">{{ receta.tipo.label }}</span>{% endif %}
-                {% for etiqueta in receta.etiquetas %}
-                    {% if app.user %}
-                        <a href="{{ path('app_receta_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
-                    {% else %}
-                        <span class="badge bg-info">{{ etiqueta.nombre }}</span>
-                    {% endif %}
+                {# Las etiquetas son privadas: cada usuario ve solo las suyas #}
+                {% for etiqueta in receta.etiquetasDe(app.user) %}
+                    <a href="{{ path('app_receta_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
                 {% endfor %}
             </div>
         </div>

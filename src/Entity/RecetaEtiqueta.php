@@ -15,6 +15,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_receta_etiqueta_user_nombre', columns: ['user_id', 'nombre'])]
 class RecetaEtiqueta implements EtiquetaInterface
 {
+    use EtiquetaCompartibleTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]

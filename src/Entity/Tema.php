@@ -352,6 +352,23 @@ class Tema
     }
 
     /**
+     * Etiquetas que ve ese usuario: solo las suyas, porque son una
+     * clasificación privada (ver doc/ETIQUETAS.md). Sin usuario, ninguna.
+     *
+     * @return list<TemaEtiqueta>
+     */
+    public function getEtiquetasDe(?User $user): array
+    {
+        if ($user === null) {
+            return [];
+        }
+
+        return array_values($this->etiquetas->filter(
+            fn (TemaEtiqueta $etiqueta) => $etiqueta->getUser()?->getId() === $user->getId()
+        )->toArray());
+    }
+
+    /**
      * Sustituye las etiquetas (lo usa el formulario).
      *
      * @param iterable<TemaEtiqueta> $etiquetas

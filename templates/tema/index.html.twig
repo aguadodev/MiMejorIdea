@@ -19,7 +19,10 @@
 
     <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
         <h2 class="mb-0"><i class="fas fa-music"></i> Cancionero</h2>
-        <a href="{{ path('app_tema_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nuevo tema</a>
+        <div class="d-flex gap-2">
+            <a href="{{ path('app_tema_etiqueta_index') }}" class="btn btn-outline-primary"><i class="fas fa-tags"></i> Mis etiquetas</a>
+            <a href="{{ path('app_tema_new') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nuevo tema</a>
+        </div>
     </div>
 
     {# FILTROS #}
@@ -45,6 +48,13 @@
     </div>
 
     <p class="text-muted small">{{ temas|length }} {{ temas|length == 1 ? 'tema' : 'temas' }}</p>
+
+    {% if etiquetaFiltrada %}
+        <div class="alert alert-light border d-flex flex-wrap align-items-center gap-2" id="etiqueta-filtrada">
+            <span><i class="fas fa-tag"></i> Tu etiqueta <strong>{{ etiquetaFiltrada.nombre }}</strong>{% if etiquetaFiltrada.compartida %} <span class="badge bg-info"><i class="fas fa-link"></i> compartida</span>{% endif %}</span>
+            <a href="{{ path('app_tema_etiqueta_show', {id: etiquetaFiltrada.id, _fragment: 'compartir'}) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-share-alt"></i> {{ etiquetaFiltrada.compartida ? 'Ver el enlace' : 'Compartir esta lista' }}</a>
+        </div>
+    {% endif %}
 
     {# LISTADO #}
     <div class="table-responsive">
@@ -82,9 +92,9 @@
                         {% if tema.cejilla %}<span class="small text-muted">· cejilla {{ tema.cejilla }}</span>{% endif %}
                     </td>
                     <td>{{ t.estrellas(tema.dificultad) }}</td>
-                    <td><span class="badge bg-{{ tema.estado.badge }}">{{ tema.estado.label }}</span></td>
+                    <td>{% if mio %}<span class="badge bg-{{ tema.estado.badge }}">{{ tema.estado.label }}</span>{% endif %}</td>
                     <td>
-                        {% for etiqueta in tema.etiquetas %}
+                        {% for etiqueta in tema.etiquetasDe(app.user) %}
                             <a href="{{ path('app_tema_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
                         {% endfor %}
                     </td>

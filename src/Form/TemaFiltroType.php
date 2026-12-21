@@ -36,8 +36,9 @@ class TemaFiltroType extends AbstractType
                 'empty_data' => TemaRepository::AMBITO_TODOS,
             ])
             ->add('etiqueta', ChoiceType::class, [
-                // Valor en minúsculas: la búsqueda no distingue mayúsculas
-                'choices' => array_combine($options['etiquetas'], array_map('mb_strtolower', $options['etiquetas'])),
+                // Valor en minúsculas: la búsqueda no distingue mayúsculas (y
+                // «Rock» y «rock» son una sola opción)
+                'choices' => self::opcionesEtiqueta($options['etiquetas']),
                 'placeholder' => 'Todas',
                 'required' => false,
             ])
@@ -90,6 +91,27 @@ class TemaFiltroType extends AbstractType
             'etiquetas' => [],
         ]);
         $resolver->setAllowedTypes('etiquetas', 'string[]');
+    }
+
+    /**
+     * Nombre => valor en minúsculas, una opción por nombre sin distinguir
+     * mayúsculas (se queda la primera grafía).
+     *
+     * @param string[] $nombres
+     *
+     * @return array<string, string>
+     */
+    private static function opcionesEtiqueta(array $nombres): array
+    {
+        $opciones = [];
+        foreach ($nombres as $nombre) {
+            $valor = mb_strtolower($nombre);
+            if (!\in_array($valor, $opciones, true)) {
+                $opciones[$nombre] = $valor;
+            }
+        }
+
+        return $opciones;
     }
 
     // Sin prefijo: los parámetros quedan como ?q=...&etiqueta=... en la URL

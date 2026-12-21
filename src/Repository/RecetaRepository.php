@@ -139,16 +139,18 @@ class RecetaRepository extends ServiceEntityRepository
         }
 
         $etiqueta = trim((string) ($criterios['etiqueta'] ?? ''));
-        if ($etiqueta !== '') {
-            // Subconsulta para no recortar las etiquetas que se muestran de cada receta
+        if ($etiqueta !== '' && $user !== null) {
+            // Solo las etiquetas propias (son privadas). Subconsulta para no
+            // recortar las etiquetas que se muestran de cada receta
             $qb->andWhere($qb->expr()->in('r.id',
                 $this->getEntityManager()->createQueryBuilder()
                     ->select('r3.id')
                     ->from(Receta::class, 'r3')
                     ->join('r3.etiquetas', 'e3')
                     ->where('LOWER(e3.nombre) = :etiqueta')
+                    ->andWhere('e3.user = :usuarioEtiqueta')
                     ->getDQL()
-            ))->setParameter('etiqueta', mb_strtolower($etiqueta));
+            ))->setParameter('etiqueta', mb_strtolower($etiqueta))->setParameter('usuarioEtiqueta', $user);
         }
 
         if (($criterios['tipo'] ?? null) instanceof RecetaTipo) {

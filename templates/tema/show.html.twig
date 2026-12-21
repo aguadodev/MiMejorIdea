@@ -31,14 +31,10 @@
             <h2 class="mb-0">{{ tema.titulo }}</h2>
             {% if tema.autor or tema.anio %}<div class="text-muted fs-5">{{ tema.autor }}{% if tema.anio %} ({{ tema.anio }}){% endif %}</div>{% endif %}
             <div class="mt-1">
-                <span class="badge bg-{{ tema.estado.badge }}">{{ tema.estado.label }}</span>
-                {% for etiqueta in tema.etiquetas %}
-                    {# El listado es sólo para usuarios registrados #}
-                    {% if app.user %}
-                        <a href="{{ path('app_tema_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
-                    {% else %}
-                        <span class="badge bg-info">{{ etiqueta.nombre }}</span>
-                    {% endif %}
+                {# El estado de aprendizaje y las etiquetas son privados: cada usuario ve solo los suyos #}
+                {% if tema.esPropietario(app.user) %}<span class="badge bg-{{ tema.estado.badge }}" id="estado-aprendizaje">{{ tema.estado.label }}</span>{% endif %}
+                {% for etiqueta in tema.etiquetasDe(app.user) %}
+                    <a href="{{ path('app_tema_index', {etiqueta: etiqueta.nombre|lower}) }}" class="badge bg-info text-decoration-none">{{ etiqueta.nombre }}</a>
                 {% endfor %}
             </div>
         </div>

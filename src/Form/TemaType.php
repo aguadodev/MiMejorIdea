@@ -124,6 +124,14 @@ class TemaType extends AbstractType
                 'attr' => ['rows' => 8],
             ]);
 
+        // Las etiquetas y el estado de aprendizaje son privados del
+        // propietario: si edita otro (el administrador), los campos no
+        // aparecen y no se tocan
+        if (!$options['datos_personales']) {
+            $builder->remove('etiquetas')->remove('estado');
+
+            return;
+        }
         $builder->get('etiquetas')
             ->addModelTransformer(new EtiquetasToStringTransformer($this->etiquetaRepository, $propietario));
     }
@@ -135,5 +143,7 @@ class TemaType extends AbstractType
         ]);
         $resolver->setRequired('propietario');
         $resolver->setAllowedTypes('propietario', User::class);
+        $resolver->setDefault('datos_personales', true);
+        $resolver->setAllowedTypes('datos_personales', 'bool');
     }
 }

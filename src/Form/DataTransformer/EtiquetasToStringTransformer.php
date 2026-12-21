@@ -29,6 +29,15 @@ final class EtiquetasToStringTransformer implements DataTransformerInterface
     ) {
     }
 
+    /**
+     * Nombre de etiqueta limpio: sin caracteres de control ni espacios de más.
+     * Lo usa también «Mis etiquetas» al renombrar.
+     */
+    public static function normalizar(string $nombre): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/\p{C}/u', '', $nombre)));
+    }
+
     public function transform(mixed $value): string
     {
         if (!is_iterable($value)) {
@@ -54,8 +63,7 @@ final class EtiquetasToStringTransformer implements DataTransformerInterface
 
         $etiquetas = [];
         foreach (explode(self::SEPARADOR, (string) $value) as $nombre) {
-            // Normaliza espacios y elimina caracteres de control
-            $nombre = trim((string) preg_replace('/\s+/u', ' ', (string) preg_replace('/\p{C}/u', '', $nombre)));
+            $nombre = self::normalizar($nombre);
             if ($nombre === '') {
                 continue;
             }

@@ -1,0 +1,5 @@
+{# Una receta en las páginas de etiquetas (ficha y enlace compartido). #}
+<div>
+    <a href="{{ path('app_receta_show', {id: contenido.id}) }}" class="titulo">{{ contenido.titulo }}</a>
+    {% if contenido.tipo %}<span class="badge bg-secondary">{{ contenido.tipo.label }}</span>{% endif %}
+</div>

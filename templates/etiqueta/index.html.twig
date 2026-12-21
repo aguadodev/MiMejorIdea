@@ -1,0 +1,53 @@
+{#
+    «Mis etiquetas» (común a temas y recetas). config: ver AbstractEtiquetaController::config().
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ config.titulo }}{% endblock %}
+
+{% block body %}
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-tags"></i> {{ config.titulo }}</h2>
+        <a href="{{ path(config.listado) }}" class="btn btn-outline-primary"><i class="{{ config.icono }}"></i> Volver a {{ config.los }} {{ config.varios }}</a>
+    </div>
+
+    <p class="text-muted">
+        Tus etiquetas son privadas: nadie más las ve, ni siquiera en {{ config.los }} {{ config.varios }} que compartes.
+        Si quieres pasar a alguien {{ config.los }} {{ config.varios }} de una etiqueta, ábrela y crea su enlace.
+        Las etiquetas se ponen al crear o editar cada {{ config.uno }}.
+    </p>
+
+    {% if etiquetas is empty %}
+        <div class="alert alert-info">Aún no tienes etiquetas. Escríbelas en el campo «Etiquetas» de tus {{ config.varios }}.</div>
+    {% else %}
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="etiquetas">
+                    <thead><tr><th>Etiqueta</th><th>{{ config.varios|capitalize }}</th><th>Por visibilidad</th><th>Enlace</th></tr></thead>
+                    <tbody>
+                        {% for etiqueta in etiquetas %}
+                            {% set cuenta = recuento[etiqueta.id] ?? {} %}
+                            <tr>
+                                <td><a href="{{ path(config.prefijo ~ 'show', {id: etiqueta.id}) }}">{{ etiqueta.nombre }}</a></td>
+                                <td>
+                                    {% set total = cuenta|reduce((suma, n) => suma + n, 0) %}
+                                    {% if total > 0 %}
+                                        <a href="{{ path(config.listado, {etiqueta: etiqueta.nombre|lower}) }}">{{ total }}</a>
+                                    {% else %}
+                                        <span class="text-muted">0</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-nowrap">
+                                    {% for v in enum_cases('App\\Enum\\Visibilidad') %}
+                                        {% if cuenta[v.value] ?? 0 %}<span class="me-2" title="{{ v.label }}"><i class="{{ v.icono }}"></i> {{ cuenta[v.value] }}</span>{% endif %}
+                                    {% endfor %}
+                                </td>
+                                <td>{% if etiqueta.compartida %}<span class="badge bg-info" title="Tiene un enlace para compartir"><i class="fas fa-link"></i> Compartida</span>{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

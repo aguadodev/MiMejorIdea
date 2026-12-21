@@ -120,6 +120,13 @@ class RecetaType extends AbstractType
                 'attr' => ['rows' => 6],
             ]);
 
+        // Las etiquetas son privadas del propietario: si edita otro (el
+        // administrador), el campo no aparece y no se tocan
+        if (!$options['con_etiquetas']) {
+            $builder->remove('etiquetas');
+
+            return;
+        }
         $builder->get('etiquetas')
             ->addModelTransformer(new EtiquetasToStringTransformer($this->etiquetaRepository, $propietario));
     }
@@ -131,5 +138,7 @@ class RecetaType extends AbstractType
         ]);
         $resolver->setRequired('propietario');
         $resolver->setAllowedTypes('propietario', User::class);
+        $resolver->setDefault('con_etiquetas', true);
+        $resolver->setAllowedTypes('con_etiquetas', 'bool');
     }
 }

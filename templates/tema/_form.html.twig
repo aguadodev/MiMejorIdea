@@ -30,8 +30,8 @@
                 <div class="col-6 col-md-3">{{ form_row(form.dificultad) }}</div>
             </div>
             <div class="row">
-                <div class="col-md-4">{{ form_row(form.estado) }}</div>
-                <div class="col-md-8">{{ form_row(form.etiquetas) }}</div>
+                {% if form.estado is defined %}<div class="col-md-4">{{ form_row(form.estado) }}</div>{% endif %}
+                {% if form.etiquetas is defined %}<div class="col-md-8">{{ form_row(form.etiquetas) }}</div>{% endif %}
             </div>
             {{ form_row(form.visibilidad) }}
         </div>

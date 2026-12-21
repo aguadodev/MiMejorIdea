@@ -1,0 +1,44 @@
+{#
+    Página del enlace secreto de una etiqueta: cada visitante ve solo los
+    contenidos que ya podía ver. No muestra el dueño ni sus otras etiquetas.
+#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ etiqueta.nombre }}{% endblock %}
+
+{% block body %}
+    <h2><i class="{{ config.icono }}"></i> {{ etiqueta.nombre }}</h2>
+    <p class="text-muted">Lista de {{ config.varios }} compartida contigo.</p>
+
+    {% if esDueno %}
+        <div class="alert alert-info" id="aviso-dueno">
+            <strong>Es tu etiqueta.</strong> Tú lo ves todo; quien abra este enlace verá:
+            {{ include('etiqueta/_visibles.html.twig', {visibles: porTipo}) }}
+            <a href="{{ path(config.prefijo ~ 'show', {id: etiqueta.id}) }}">Gestionar la etiqueta</a>
+        </div>
+    {% endif %}
+
+    <div class="card">
+        <div class="card-body">
+            {% if contenidos is empty %}
+                <p class="text-muted mb-0" id="lista-vacia">No hay {{ config.varios }} que puedas ver en esta lista.</p>
+            {% else %}
+                <ul class="list-unstyled mb-0" id="contenidos">
+                    {% for contenido in contenidos %}
+                        <li class="py-2 border-bottom d-flex justify-content-between gap-2">
+                            {{ include(config.item, {contenido: contenido}) }}
+                            {% if esDueno %}<span class="text-muted small text-nowrap" title="{{ contenido.visibilidad.label }}"><i class="{{ contenido.visibilidad.icono }}"></i></span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if soloRegistrados > 0 %}
+        <div class="alert alert-light border" id="solo-registrados">
+            Hay {{ soloRegistrados }} {{ soloRegistrados == 1 ? config.uno : config.varios }} más en esta lista para usuarios registrados.
+            <a href="{{ path('app_login') }}">Inicia sesión</a> y vuelve a abrir el enlace.
+        </div>
+    {% endif %}
+{% endblock %}

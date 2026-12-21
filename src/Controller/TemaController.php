@@ -32,7 +32,7 @@ final class TemaController extends AbstractController
     ): Response {
         $user = $this->getUsuario();
 
-        $opciones = ['etiquetas' => $etiquetaRepository->findNombresVisiblesPara($user)];
+        $opciones = ['etiquetas' => $etiquetaRepository->findNombresByUser($user)];
         $filtro = $this->createForm(TemaFiltroType::class, null, $opciones);
         $filtro->handleRequest($request);
 
@@ -53,6 +53,8 @@ final class TemaController extends AbstractController
 
         return $this->render('tema/index.html.twig', [
             'temas' => $temaRepository->buscar($user, $criterios),
+            // Para ofrecer compartir la etiqueta por la que se filtra
+            'etiquetaFiltrada' => ($criterios['etiqueta'] ?? null) ? $etiquetaRepository->findOneByUserAndNombre($user, $criterios['etiqueta']) : null,
             'filtro' => $filtro,
             'orden' => $criterios['orden'] ?? 'titulo',
             'direccion' => $criterios['direccion'] ?? 'asc',
@@ -111,7 +113,10 @@ final class TemaController extends AbstractController
     #[IsGranted(TemaVoter::EDIT, subject: 'tema')]
     public function edit(Request $request, Tema $tema, TemaRepository $temaRepository): Response
     {
-        $form = $this->createForm(TemaType::class, $tema, ['propietario' => $tema->getPropietario()]);
+        $form = $this->createForm(TemaType::class, $tema, [
+            'propietario' => $tema->getPropietario(),
+            'datos_personales' => $tema->getPropietario()?->getId() === $this->getUsuario()->getId(),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

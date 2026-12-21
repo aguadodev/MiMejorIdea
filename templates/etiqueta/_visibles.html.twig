@@ -1,0 +1,8 @@
+{# Quién verá qué con el enlace. visibles: AbstractEtiquetaController::visiblesPorTipo() #}
+<ul class="small mb-2" id="quien-ve">
+    <li>Sin cuenta: <strong>{{ visibles.sinCuenta }}</strong> de {{ visibles.total }} ({{ config.los }} {{ config.publicos }} para todos).</li>
+    <li>Con cuenta en la aplicación: <strong>{{ visibles.registrados }}</strong> de {{ visibles.total }} (también {{ config.los }} de «Usuarios registrados»).</li>
+    {% if visibles.privados > 0 %}
+        <li>Con visibilidad «Privado»: <strong>{{ visibles.privados }}</strong>, que solo ves tú. Si quieres que otros {{ config.los }} vean, cambia su visibilidad.</li>
+    {% endif %}
+</ul>

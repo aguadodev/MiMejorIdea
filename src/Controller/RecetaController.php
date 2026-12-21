@@ -53,7 +53,7 @@ final class RecetaController extends AbstractController
         $opciones = [
             'con_usuario' => $user !== null,
             'ingredientes' => $ingredienteRepository->findUsadosEnRecetasVisibles($user),
-            'etiquetas' => $etiquetaRepository->findNombresVisiblesPara($user),
+            'etiquetas' => $etiquetaRepository->findNombresByUser($user),
         ];
         $filtro = $this->createForm(RecetaFiltroType::class, null, $opciones);
         $filtro->handleRequest($request);
@@ -74,6 +74,8 @@ final class RecetaController extends AbstractController
 
         return $this->render('receta/index.html.twig', [
             'recetas' => $recetaRepository->buscar($user, $criterios),
+            // Para ofrecer compartir la etiqueta por la que se filtra
+            'etiquetaFiltrada' => $user !== null && ($criterios['etiqueta'] ?? null) ? $etiquetaRepository->findOneByUserAndNombre($user, $criterios['etiqueta']) : null,
             'filtro' => $filtro,
             'orden' => $criterios['orden'] ?? 'titulo',
             'direccion' => $criterios['direccion'] ?? 'asc',
@@ -226,7 +228,10 @@ final class RecetaController extends AbstractController
     #[IsGranted(RecetaVoter::EDIT, subject: 'receta')]
     public function edit(Request $request, Receta $receta, RecetaRepository $recetaRepository, IngredienteRepository $ingredienteRepository): Response
     {
-        $form = $this->createForm(RecetaType::class, $receta, ['propietario' => $receta->getUser()]);
+        $form = $this->createForm(RecetaType::class, $receta, [
+            'propietario' => $receta->getUser(),
+            'con_etiquetas' => $receta->getUser()?->getId() === $this->getUser()?->getId(),
+        ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {

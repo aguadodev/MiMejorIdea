@@ -279,8 +279,9 @@ final class TemaControllerTest extends DatabaseWebTestCase
         $this->client->loginUser($this->crearAdmin());
 
         self::assertSame(['Privado ajeno'], $this->titulosListado());
-        self::assertSame(['Privado ajeno'], $this->titulosListado(['etiqueta' => 'rock']));
         self::assertSame([], $this->titulosListado(['ambito' => 'mios']));
+        // Las etiquetas son privadas: tampoco el administrador ve ni usa las del autor
+        self::assertSame([], $this->client->getCrawler()->filter('select[name="etiqueta"] option[value="rock"]')->each(fn ($o) => $o->text()));
 
         $crawler = $this->client->request('GET', '/tema/' . $tema->getId());
         self::assertResponseIsSuccessful();
@@ -290,6 +291,7 @@ final class TemaControllerTest extends DatabaseWebTestCase
 
         $this->client->request('GET', '/tema/' . $tema->getId() . '/edit');
         self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('#tema_etiquetas');
 
         $this->client->submit($crawler->filter('form[action="/tema/' . $tema->getId() . '"]')->form());
         self::assertResponseRedirects('/tema');
