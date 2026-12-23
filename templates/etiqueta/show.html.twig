@@ -28,7 +28,7 @@
                     {% if contenidos is empty %}
                         <p class="text-muted mb-0">{{ config.ninguno }} tiene esta etiqueta.</p>
                     {% else %}
-                        <ul class="list-unstyled mb-0" id="contenidos">
+                        <ul class="list-unstyled mb-0" id="contenidos" data-atril-lista="{{ etiqueta.nombre }}">
                             {% for contenido in contenidos %}
                                 <li class="py-1 border-bottom d-flex justify-content-between gap-2">
                                     {{ include(config.item, {contenido: contenido}) }}
@@ -107,6 +107,7 @@
 {% endblock %}
 
 {% block javascripts %}
+    {{ include('tema/_atril_lista.html.twig') }}
     {{ parent() }}
     <script>
         document.querySelectorAll('[data-copiar]').forEach((boton) => boton.addEventListener('click', async () => {

@@ -32,8 +32,10 @@ final class EtiquetaGestor
     public function contenidos(EtiquetaInterface $etiqueta, string $clase): array
     {
         return $this->em->createQueryBuilder()
-            ->select('c')
+            ->select('c', 'en')
             ->from($clase, 'c')
+            // Los enlaces (vídeos de YouTube, en la página compartida) en la misma consulta
+            ->leftJoin('c.enlaces', 'en')
             ->join('c.etiquetas', 'e')
             ->where('e = :etiqueta')->setParameter('etiqueta', $etiqueta)
             ->orderBy('c.titulo', 'ASC')

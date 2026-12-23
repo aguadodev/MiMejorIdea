@@ -12,6 +12,8 @@
       en el número de páginas elegido (1 o 2), con 1 o 2 columnas, sin que las
       líneas de acordes se corten.
     - Los ajustes se recuerdan por tema en el navegador (localStorage).
+    - Si se llegó desde una lista de temas (tema/_atril_lista), la barra permite
+      volver a ella y pasar al tema anterior o siguiente (teclas P y N).
 #}
 <html lang="es">
 <head>
@@ -49,6 +51,8 @@
         .barra button:hover, .barra a:hover { background: #ffffff20; }
         .barra button[aria-pressed="true"] { background: #1572e8; border-color: #1572e8; }
         .barra .dato { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; }
+        .barra [hidden] { display: none !important; }
+        .barra .deshabilitado { opacity: .35; pointer-events: none; }
         .barra .info { margin-left: auto; opacity: .8; font-size: 12px; }
         .fs .barra { opacity: .12; }
         .fs .barra:hover, .fs .barra:focus-within { opacity: 1; }
@@ -128,6 +132,13 @@
     <div class="barra" role="toolbar" aria-label="Controles del atril">
         <div class="grupo">
             <a href="{{ path('app_tema_show', {id: tema.id}) }}" title="Volver a la ficha">← Ficha</a>
+        </div>
+        {# Navegación por la lista de la que se vino: la rellena el script del final #}
+        <div class="grupo" id="nav-lista" hidden>
+            <a id="nav-volver" href="#">☰ Lista</a>
+            <a id="nav-anterior" href="#">‹</a>
+            <span class="dato" id="nav-posicion"></span>
+            <a id="nav-siguiente" href="#">›</a>
         </div>
         <div class="grupo">
             <span class="etiqueta">Ajustar a</span>
@@ -685,6 +696,54 @@
         (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
             render();
             mantenerPantalla();
+        });
+    })();
+    </script>
+    <script>
+    // ---- navegación por la lista de la que se vino (tema/_atril_lista) ----
+    (function () {
+        const actual = {{ tema.id }};
+        const urlAtril = (id) => {{ path('app_tema_atril', {id: 999999999})|json_encode|raw }}.replace('999999999', id);
+        let lista;
+        try {
+            lista = JSON.parse(sessionStorage.getItem('mmi.atril.lista'));
+        } catch (e) {
+            return;
+        }
+        if (!lista || !Array.isArray(lista.temas) || typeof lista.url !== 'string' || !lista.url.startsWith('/')) return;
+        const i = lista.temas.findIndex(([id]) => id === actual);
+        if (i === -1) return;
+
+        const total = lista.temas.length;
+        const volver = document.getElementById('nav-volver');
+        volver.href = lista.url + '#tema-' + actual;
+        volver.title = 'Volver a: ' + lista.titulo;
+        document.getElementById('nav-posicion').textContent = (i + 1) + ' / ' + total;
+
+        const enlazar = (el, j, texto, tecla) => {
+            if (j < 0 || j >= total) {
+                el.classList.add('deshabilitado');
+                el.setAttribute('aria-disabled', 'true');
+                el.removeAttribute('href');
+                return null;
+            }
+            const [id, titulo] = lista.temas[j];
+            el.href = urlAtril(id);
+            el.title = texto + ': ' + titulo + ' (tecla ' + tecla + ')';
+            el.setAttribute('aria-label', el.title);
+            return el.href;
+        };
+        const anterior = enlazar(document.getElementById('nav-anterior'), i - 1, 'Anterior', 'P');
+        const siguiente = enlazar(document.getElementById('nav-siguiente'), i + 1, 'Siguiente', 'N');
+        document.getElementById('nav-lista').hidden = false;
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const destino = { n: siguiente, N: siguiente, p: anterior, P: anterior }[e.key];
+            if (destino) {
+                e.preventDefault();
+                location.href = destino;
+            }
         });
     })();
     </script>

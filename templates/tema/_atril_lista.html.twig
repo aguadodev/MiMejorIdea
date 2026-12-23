@@ -1,0 +1,54 @@
+{#
+    Navegación del atril por una lista de temas (doc/CANCIONERO.md, sección 1).
+
+    Se incluye en las páginas con listas de temas. Cada lista es un contenedor
+    con data-atril-lista="Título de la lista", y cada tema dentro de ella un
+    elemento con data-atril-id, data-atril-titulo e id="tema-ID".
+
+    Al pulsar cualquier enlace de la lista (ficha, atril...), se guardan en
+    sessionStorage (solo esa pestaña) los temas en el orden en que se ven, la
+    dirección de la lista y su título. El atril los lee para ofrecer «Lista»,
+    «Anterior» y «Siguiente» (teclas P y N). No guarda nada en el servidor y
+    cada atril sigue comprobando los permisos del tema.
+
+    Al volver (#tema-ID), la fila del tema se resalta y se centra en pantalla.
+#}
+<style>
+    [data-atril-id] { scroll-margin-top: 90px; }
+    tr[data-atril-id]:target > td, div[data-atril-id]:target { background-color: #fff3cd !important; transition: background-color 1s; }
+</style>
+<script>
+    (function () {
+        const CLAVE = 'mmi.atril.lista';
+
+        function guardar(lista) {
+            const temas = [...lista.querySelectorAll('[data-atril-id]')]
+                .map((el) => [Number(el.dataset.atrilId), el.dataset.atrilTitulo || '']);
+            if (temas.length === 0) return;
+            try {
+                sessionStorage.setItem(CLAVE, JSON.stringify({
+                    titulo: lista.dataset.atrilLista || 'Lista',
+                    url: location.pathname + location.search,
+                    temas: temas,
+                }));
+            } catch (e) { /* almacenamiento no disponible: el atril queda como antes */ }
+        }
+
+        // Clic normal, con la rueda o con Ctrl: el orden es el que se ve en ese
+        // momento (también el elegido en las columnas de DataTables)
+        const alPulsar = (e) => {
+            const enlace = e.target.closest('a[href]');
+            const lista = enlace && enlace.closest('[data-atril-lista]');
+            if (lista) guardar(lista);
+        };
+        document.addEventListener('click', alPulsar, true);
+        document.addEventListener('auxclick', alPulsar, true);
+
+        // Al volver del atril, centrar el tema (cuando DataTables ya ha ordenado)
+        window.addEventListener('load', () => {
+            const m = location.hash.match(/^#tema-(\d+)$/);
+            const el = m && document.getElementById('tema-' + m[1]);
+            if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 0);
+        });
+    })();
+</script>

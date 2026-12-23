@@ -3,6 +3,7 @@
 namespace App\Tests\Cancionero;
 
 use App\Entity\Tema;
+use App\Entity\TemaEnlace;
 use App\Entity\TemaEtiqueta;
 use App\Entity\User;
 use App\Enum\Visibilidad;
@@ -27,6 +28,11 @@ final class EtiquetasTest extends DatabaseWebTestCase
         return $tema;
     }
 
+    private function enlace(Tema $tema, string $url): void
+    {
+        $tema->addEnlace((new TemaEnlace())->setUrl($url));
+    }
+
     private function etiqueta(User $user, string $nombre): ?TemaEtiqueta
     {
         return $this->em->getRepository(TemaEtiqueta::class)->findOneBy(['user' => $user, 'nombre' => $nombre]);
@@ -44,10 +50,15 @@ final class EtiquetasTest extends DatabaseWebTestCase
     /** Marcos: dos públicos, uno para registrados y uno privado. */
     private function etiquetaMarcos(User $yo): TemaEtiqueta
     {
-        $this->tema($yo, 'Alfonsina y el mar', Visibilidad::PUBLICO, ['Marcos'])->setAnio(1969);
+        $alfonsina = $this->tema($yo, 'Alfonsina y el mar', Visibilidad::PUBLICO, ['Marcos'])->setAnio(1969);
+        // Vídeos: cuenta solo el primero de YouTube de cada tema
+        $this->enlace($alfonsina, 'https://example.com/acordes');
+        $this->enlace($alfonsina, 'https://youtu.be/AAAAAAAAAA1');
+        $this->enlace($alfonsina, 'https://www.youtube.com/watch?v=BBBBBBBBBB2');
         $this->em->flush();
         $this->tema($yo, 'Bésame mucho', Visibilidad::PUBLICO, ['Marcos', 'Boleros']);
-        $this->tema($yo, 'Cucurrucucú', Visibilidad::COMPARTIDO, ['Marcos']);
+        $this->enlace($this->tema($yo, 'Cucurrucucú', Visibilidad::COMPARTIDO, ['Marcos']), 'https://www.youtube.com/watch?v=CCCCCCCCCC3');
+        $this->em->flush();
         $this->tema($yo, 'Duerme negrito', Visibilidad::PRIVADO, ['Marcos']);
         $this->tema($yo, 'Otro', Visibilidad::PUBLICO, ['Boleros']);
 
@@ -180,6 +191,7 @@ final class EtiquetasTest extends DatabaseWebTestCase
         $crawler = $this->client->request('GET', $ruta);
         self::assertSame(['Alfonsina y el mar', 'Bésame mucho', 'Cucurrucucú', 'Duerme negrito'], $crawler->filter('#contenidos .titulo')->each(fn ($a) => $a->text()));
         self::assertSelectorExists('#aviso-dueno');
+        self::assertSame('https://www.youtube.com/watch_videos?video_ids=AAAAAAAAAA1,CCCCCCCCCC3', $crawler->filter('#btn-youtube')->attr('href'));
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, nofollow');
 
         // Marcos, sin cuenta: solo los públicos, y aviso de que hay más para registrados
@@ -192,6 +204,16 @@ final class EtiquetasTest extends DatabaseWebTestCase
         self::assertSame(['Título', 'Autor', 'Año', 'Enlaces'], $crawler->filter('#contenidos thead th')->each(fn ($th) => trim($th->text())));
         self::assertSame(['1969', ''], $crawler->filter('#contenidos tbody .anio')->each(fn ($td) => trim($td->text())));
         self::assertStringContainsString("\$('#contenidos').DataTable(", (string) $this->client->getResponse()->getContent());
+        // «Reproducir en YouTube»: solo los vídeos de lo que ve, el primero de cada tema
+        $boton = $crawler->filter('#btn-youtube');
+        self::assertSame('https://www.youtube.com/watch_videos?video_ids=AAAAAAAAAA1', $boton->attr('href'));
+        self::assertSame('noopener noreferrer', $boton->attr('rel'), 'YouTube no recibe la dirección secreta');
+        self::assertSelectorTextContains('#reproducir-youtube', '1 de 2 temas tienen vídeo');
+        self::assertSame(['AAAAAAAAAA1', ''], $crawler->filter('#contenidos tbody tr')->each(fn ($tr) => $tr->attr('data-youtube-id')));
+        self::assertStringNotContainsString('CCCCCCCCCC3', (string) $this->client->getResponse()->getContent());
+        // Lista para la navegación del atril (tema/_atril_lista)
+        self::assertSame('Marcos', $crawler->filter('[data-atril-lista]')->attr('data-atril-lista'));
+        self::assertSame(['Alfonsina y el mar', 'Bésame mucho'], $crawler->filter('#contenidos [data-atril-id]')->each(fn ($tr) => $tr->attr('data-atril-titulo')));
         self::assertSelectorTextContains('#solo-registrados', 'Hay 1 tema más');
         self::assertSelectorNotExists('#aviso-dueno');
         $contenido = (string) $this->client->getResponse()->getContent();

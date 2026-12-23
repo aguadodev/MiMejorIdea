@@ -1,10 +1,36 @@
 {#
     Temas de una etiqueta en la página del enlace compartido: tabla compacta
     que se ordena por título, autor y año (DataTables, en etiqueta/compartida).
+    data-atril-*: navegación del atril por esta lista (tema/_atril_lista).
     data-order lleva el valor sin HTML para ordenar; la clase de cada cabecera
     dice cómo se ordena la columna.
+
+    «Reproducir en YouTube» (doc/ETIQUETAS.md, sección 12, opción A): lista
+    anónima y temporal de YouTube (watch_videos) con el primer vídeo de cada
+    tema, en el orden en que se ve la tabla (data-youtube-id).
 #}
-<div class="table-responsive">
+{% set MAX_VIDEOS = 50 %}
+{% set videos = {} %}
+{% for contenido in contenidos %}
+    {% set video = contenido.videosYoutube|first %}
+    {% if video %}{% set videos = videos|merge({('t' ~ contenido.id): video.youtubeId}) %}{% endif %}
+{% endfor %}
+
+{% if videos is not empty %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="reproducir-youtube">
+        {# noreferrer: YouTube no recibe la dirección secreta de esta página #}
+        <a href="https://www.youtube.com/watch_videos?video_ids={{ videos|slice(0, MAX_VIDEOS)|join(',') }}"
+           class="btn btn-sm btn-danger" target="_blank" rel="noopener noreferrer" id="btn-youtube"
+           title="Abre en YouTube una lista con el primer vídeo de cada tema, en el orden de la tabla">
+            <i class="fab fa-youtube"></i> Reproducir en YouTube
+        </a>
+        <span class="small text-muted">
+            {{ videos|length }} de {{ contenidos|length }} {{ contenidos|length == 1 ? 'tema tiene' : 'temas tienen' }} vídeo{% if videos|length > MAX_VIDEOS %}; YouTube admite {{ MAX_VIDEOS }}: se incluyen los {{ MAX_VIDEOS }} primeros{% endif %}.
+        </span>
+    </div>
+{% endif %}
+
+<div class="table-responsive" data-atril-lista="{{ etiqueta.nombre }}">
     <table class="table table-sm table-hover align-middle mb-0" id="contenidos">
         <thead>
             <tr>
@@ -16,7 +42,7 @@
         </thead>
         <tbody>
             {% for contenido in contenidos %}
-                <tr>
+                <tr id="tema-{{ contenido.id }}" data-atril-id="{{ contenido.id }}" data-atril-titulo="{{ contenido.titulo }}" data-youtube-id="{{ videos['t' ~ contenido.id] ?? '' }}">
                     <td data-order="{{ contenido.titulo }}"><a href="{{ path('app_tema_show', {id: contenido.id}) }}" class="titulo fw-bold">{{ contenido.titulo }}</a></td>
                     <td data-order="{{ contenido.autor }}" class="autor">{{ contenido.autor }}</td>
                     <td data-order="{{ contenido.anio ?? '' }}" class="text-end anio">{{ contenido.anio }}</td>
@@ -29,3 +55,26 @@
         </tbody>
     </table>
 </div>
+
+{% if videos is not empty %}
+    <script>
+        // Al pulsar, la lista sigue el orden (y el filtro) que se ve en la tabla
+        (function () {
+            const boton = document.getElementById('btn-youtube');
+            const actualizar = (e) => {
+                const ids = [...document.querySelectorAll('#contenidos tbody tr[data-youtube-id]')]
+                    .map((tr) => tr.dataset.youtubeId)
+                    .filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id))
+                    .slice(0, {{ MAX_VIDEOS }});
+                if (ids.length === 0) {
+                    e.preventDefault();
+                    return;
+                }
+                boton.href = 'https://www.youtube.com/watch_videos?video_ids=' + ids.join(',');
+            };
+            boton.addEventListener('click', actualizar);
+            boton.addEventListener('auxclick', actualizar);
+            boton.addEventListener('contextmenu', actualizar);
+        })();
+    </script>
+{% endif %}

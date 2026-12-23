@@ -284,3 +284,26 @@ Un reproductor de YouTube en la página compartida, con la cola de vídeos: `pla
 1. Empezar por **A**: un botón «Reproducir en YouTube» en la página compartida y en la ficha de la etiqueta. Usaría el primer vídeo de cada tema, en el orden de la tabla, y un aviso si hay más de 50.
 2. Si se quiere escuchar dentro de la aplicación, añadir **B**: un reproductor plegable sobre la tabla. Sirve además de respaldo si `watch_videos` dejara de funcionar.
 3. Dejar **C** para cuando haya demanda real, porque la burocracia de Google y las cuotas no compensan para una etiqueta compartida.
+
+## 13. Implementado: «Reproducir en YouTube» en la página compartida (23/12/2026)
+
+Opción A de la sección 12, en la página del enlace compartido de una etiqueta del cancionero (`tema/_etiqueta_tabla.html.twig`).
+
+- **Botón:** sobre la tabla, con el aviso «N de M temas tienen vídeo». Solo aparece si algún tema visible tiene vídeo de YouTube.
+- **Enlace:** `https://www.youtube.com/watch_videos?video_ids=ID1,ID2,…`. YouTube crea una lista anónima y temporal (`list=TL…`; se comprobó el 23/12/2026 que responde con una redirección 303) y la abre en una pestaña nueva.
+- **Qué vídeos:** el **primero de YouTube de cada tema**, por orden de alta de sus enlaces (`Tema::getVideosYoutube()|first`), y solo de los temas que ese visitante ve. Los temas sin vídeo se saltan.
+- **Orden:** el de la tabla en el momento de pulsar. Un script rehace el enlace con las filas visibles (`data-youtube-id`): respeta el orden elegido en las columnas y el filtro del buscador de DataTables.
+- **Límite:** 50 vídeos. Si hay más, se incluyen los 50 primeros y se avisa.
+- **Privacidad:** `rel="noopener noreferrer"`, para que YouTube no reciba la dirección secreta de la página como Referer. Solo se envían los identificadores, y solo cuando el visitante pulsa.
+- **Rendimiento:** `EtiquetaGestor::contenidos()` trae los enlaces en la misma consulta (`leftJoin c.enlaces`).
+- **Pruebas:**
+  - `EtiquetasTest`:
+    - el dueño ve los vídeos de lo que él ve;
+    - el visitante sin cuenta, solo el primero del tema público, sin rastro del vídeo de un tema para registrados;
+    - `rel` y el aviso.
+  - Navegador: tras ordenar por año, el enlace sigue el orden de la tabla.
+
+**Pendiente o ideas:**
+- El mismo botón en la ficha privada de la etiqueta y en el listado filtrado del cancionero.
+- Elegir el vídeo «principal» de cada tema (sección 12).
+- Si `watch_videos` dejara de funcionar, pasar a la opción B (reproductor incrustado).

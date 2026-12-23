@@ -41,7 +41,7 @@
             {% elseif config.tabla is defined %}
                 {{ include(config.tabla) }}
             {% else %}
-                <ul class="list-unstyled mb-0" id="contenidos">
+                <ul class="list-unstyled mb-0" id="contenidos" data-atril-lista="{{ etiqueta.nombre }}">
                     {% for contenido in contenidos %}
                         <li class="py-2 border-bottom d-flex justify-content-between gap-2">
                             {{ include(config.item, {contenido: contenido}) }}
@@ -63,6 +63,7 @@
 
 {% block javascripts %}
     {{ parent() }}
+    {{ include('tema/_atril_lista.html.twig') }}
     {% if config.tabla is defined and contenidos|length > 1 %}
         <script>
             // Orden por columnas (DataTables 1.10, ya cargado en la base). Sin
@@ -81,6 +82,10 @@
                     info: false,
                     searching: filas > 10,
                     order: [],
+                    // El orden elegido se recuerda en la pestaña (sessionStorage):
+                    // al volver del atril, la tabla sigue como estaba
+                    stateSave: true,
+                    stateDuration: -1,
                     autoWidth: false,
                     dom: "<'d-flex justify-content-end'f>t",
                     columnDefs: [

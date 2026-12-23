@@ -155,6 +155,31 @@ final class TemaControllerTest extends DatabaseWebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    /**
+     * La navegación del atril por una lista se hace en el navegador
+     * (sessionStorage, tema/_atril_lista): aquí se comprueba el marcado del
+     * que depende. El funcionamiento se probó en navegador (doc/CANCIONERO.md).
+     */
+    public function testListadoPreparaLaNavegacionDelAtril(): void
+    {
+        $yo = $this->crearUsuario('yo@example.test');
+        $b = $this->crearTema($yo, 'B');
+        $a = $this->crearTema($yo, 'A');
+        $this->client->loginUser($yo);
+
+        $crawler = $this->client->request('GET', '/tema', ['orden' => 'titulo', 'direccion' => 'desc']);
+        self::assertSame('Cancionero', $crawler->filter('[data-atril-lista]')->attr('data-atril-lista'));
+        $filas = $crawler->filter('[data-atril-lista] [data-atril-id]')->each(fn ($tr) => [$tr->attr('id'), $tr->attr('data-atril-id'), $tr->attr('data-atril-titulo')]);
+        self::assertSame([['tema-' . $b->getId(), (string) $b->getId(), 'B'], ['tema-' . $a->getId(), (string) $a->getId(), 'A']], $filas, 'en el orden en que se ven');
+        self::assertStringContainsString('mmi.atril.lista', (string) $this->client->getResponse()->getContent());
+
+        // El atril trae la barra de navegación oculta hasta que el script encuentra la lista
+        $this->client->request('GET', '/tema/' . $a->getId() . '/atril');
+        self::assertSelectorExists('#nav-lista[hidden] #nav-volver');
+        self::assertSelectorExists('#nav-anterior');
+        self::assertSelectorExists('#nav-siguiente');
+    }
+
     // ---------------------------------------------------------------- CRUD
 
     public function testCrearTemaConEnlacesYEtiquetas(): void

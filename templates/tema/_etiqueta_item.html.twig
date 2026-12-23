@@ -1,5 +1,5 @@
 {# Un tema en las páginas de etiquetas (ficha y enlace compartido). #}
-<div>
+<div id="tema-{{ contenido.id }}" data-atril-id="{{ contenido.id }}" data-atril-titulo="{{ contenido.titulo }}">
     <a href="{{ path('app_tema_show', {id: contenido.id}) }}" class="titulo">{{ contenido.titulo }}</a>
     {% if contenido.autor %}<span class="text-muted">· {{ contenido.autor }}</span>{% endif %}
     <a href="{{ path('app_tema_atril', {id: contenido.id}) }}" class="small ms-2" title="Vista de atril"><i class="fas fa-book-open"></i> Atril</a>

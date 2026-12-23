@@ -72,3 +72,34 @@ Un botón «▶ Tocar esta lista» en el listado y en la página compartida. Abr
 1. **Ya:** opción A, con «☰ Lista», «‹ Anterior», «n / N», «Siguiente ›» en la barra del atril, y volver a la fila del tema. Es poco código y vale para todos los listados, también el compartido, con el orden que se ve.
 2. **Teclado o pedal:** N/P para cambiar de tema, y en la última hoja, doble pulsación de →.
 3. **Más adelante:** opción B o C cuando existan los repertorios, porque ahí sí interesa una URL estable («el repertorio del sábado, tema 4»).
+
+## 2. Implementado: navegación del atril por la lista (23/12/2026)
+
+Se implementó la opción A de la sección 1, con las teclas N/P.
+
+- **Listas marcadas:** un contenedor con `data-atril-lista="título"`, y en cada tema `id="tema-ID"`, `data-atril-id` y `data-atril-titulo`. Están marcadas:
+  - el listado del cancionero (`/tema`), con el título «Cancionero» o «Cancionero · etiqueta»;
+  - la tabla del enlace compartido de una etiqueta;
+  - la lista de la ficha privada de una etiqueta.
+- **Script `templates/tema/_atril_lista.html.twig`,** incluido en esas páginas:
+  - Al pulsar cualquier enlace de la lista (ficha, atril; también con la rueda o con Ctrl), guarda en `sessionStorage` (`mmi.atril.lista`) los temas en el orden en que se ven, la URL y el título de la lista. Por eso funciona también si se pasa por la ficha antes de ir al atril.
+  - Al volver con `#tema-ID`, centra y resalta la fila.
+- **Atril:** si el tema actual está en la lista guardada, la barra muestra `☰ Lista · ‹ · n / N · ›`.
+  - Los botones llevan como pista el título del tema anterior o siguiente.
+  - Las teclas **N** y **P** pasan al siguiente y al anterior; en los extremos no hacen nada.
+  - «Lista» vuelve a la URL exacta, con filtros y orden.
+  - Sin lista, o con un tema que no está en ella, la barra queda como antes.
+- **Enlace compartido:** DataTables recuerda en la pestaña el orden elegido (`stateSave` con `stateDuration: -1`, en sessionStorage). Al volver del atril la tabla sigue como estaba, y anterior/siguiente siguen ese orden.
+- **Seguridad:** no hay parámetros nuevos en el servidor. Cada atril sigue pasando por `TemaVoter::VIEW`, y la URL de vuelta solo se acepta si es relativa (empieza por `/`).
+- **Pruebas:**
+  - Marcado: `TemaControllerTest::testListadoPreparaLaNavegacionDelAtril` y `EtiquetasTest`.
+  - Navegador (Edge sin ventana, datos temporales ya borrados): ordenar por año, entrar al 2.º tema («2 / 5»), N, P, P (en el primero no se mueve), volver a la lista (mismo orden, fila resaltada) y sin lista guardada (barra oculta).
+
+**Limitaciones y pendientes:**
+- La lista es de esa pestaña: si se guarda o comparte la URL del atril, o se abre en otro navegador, no hay navegación. Las opciones B y C de la sección 1 quedan para los repertorios.
+- La pantalla completa se pierde al pasar de tema, porque cambia de página. Habría que volver a pulsar F, o cargar el siguiente tema sin recargar.
+- No implementado (sección 1, ideas):
+  - pasar de tema con →/AvPág en la última hoja (doble pulsación);
+  - «Siguiente: …» al acabar el desplazamiento automático;
+  - gestos en móvil.
+- La página del enlace compartido recuerda también la búsqueda de DataTables en la pestaña (efecto de `stateSave`).
