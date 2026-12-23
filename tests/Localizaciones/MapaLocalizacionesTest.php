@@ -66,15 +66,54 @@ final class MapaLocalizacionesTest extends DatabaseWebTestCase
         self::assertSelectorExists('script[src*="leaflet@1.9.4"][integrity^="sha256-"]');
     }
 
-    public function testSinLocalizacionesNoHayMapa(): void
+    public function testSinLocalizacionesElMapaSirveParaCrearLaPrimera(): void
     {
         $this->client->loginUser($this->crearUsuario('yo@example.test'));
         $this->client->request('GET', '/location');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#sin-localizaciones');
-        self::assertSelectorNotExists('#mapa-localizaciones');
-        self::assertStringNotContainsString('leaflet.js', (string) $this->client->getResponse()->getContent());
+        self::assertSelectorExists('#mapa-localizaciones');
+        self::assertSelectorExists('#form-nueva');
+    }
+
+    public function testCrearPulsandoEnElMapa(): void
+    {
+        $yo = $this->crearUsuario('yo@example.test');
+        $this->client->loginUser($yo);
+        $crawler = $this->client->request('GET', '/location');
+
+        // El globo envía el formulario «nueva» a la acción de crear, que vuelve al listado
+        $form = $crawler->filter('#form-nueva')->form([
+            'location[address]' => 'Praia de Portocelo, Marín',
+            'location[nombre]' => 'La playa',
+            'location[latitude]' => '42.383',
+            'location[longitude]' => '-8.733',
+            'location[street]' => 'Portocelo',
+            'location[city]' => 'Marín',
+        ]);
+        self::assertSame('/location/map?redirect_to=/location', urldecode(parse_url($form->getUri(), PHP_URL_PATH) . '?' . parse_url($form->getUri(), PHP_URL_QUERY)));
+        $this->client->submit($form);
+
+        $nueva = $this->em->getRepository(Location::class)->findOneBy(['address' => 'Praia de Portocelo, Marín']);
+        self::assertNotNull($nueva);
+        self::assertSame($yo->getId(), $nueva->getUser()?->getId());
+        self::assertSame('La playa', $nueva->getNombre());
+        self::assertSame(42.383, $nueva->getLatitude());
+        self::assertResponseRedirects('/location#loc-' . $nueva->getId());
+
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Localización creada: La playa.');
+        self::assertSelectorTextContains('#loc-' . $nueva->getId() . ' .nombre', 'La playa');
+
+        // Sin dirección o con coordenadas imposibles no se crea (antes: error 500)
+        foreach ([['', '1', '1'], ['Algún sitio', '', ''], ['Algún sitio', '95', '1']] as [$direccion, $lat, $lng]) {
+            $crawler = $this->client->request('GET', '/location');
+            $this->client->submit($crawler->filter('#form-nueva')->form(['location[address]' => $direccion, 'location[latitude]' => $lat, 'location[longitude]' => $lng]));
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorExists('.invalid-feedback, .form-error-message, .text-danger, ul li');
+        }
+        self::assertSame(1, $this->em->getRepository(Location::class)->count([]));
     }
 
     public function testNombreDeLaLocalizacion(): void

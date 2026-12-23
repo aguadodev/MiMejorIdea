@@ -45,7 +45,7 @@ Primer paso para gestionar mejor las localizaciones: verlas todas en un mapa.
 Pendientes de decidir, en orden de utilidad aproximado:
 
 1. ~~**Nombre propio**~~ y 2. ~~**Editar**~~: implementados el 23/12/2026 (sección 4).
-3. **Crear desde el mapa del listado:** clic en el mapa, «Guardar aquí», con geocodificación inversa como en `/location/map`.
+3. ~~**Crear desde el mapa del listado**~~: implementado el 23/12/2026 (sección 5).
 4. **Duplicados (anotado para el futuro, 23/12/2026: no interesa por ahora):** avisar si se crea una a menos de unos 50 m de otra propia, y fusionar dos (moviendo perfil y viajes a la que queda), como se hizo con los ingredientes.
 5. **Usos clicables:** «3 viajes» lleva a esos viajes; casa y trabajo, al perfil.
 6. **Más tipos de icono o categorías** (deporte, familia, estudios…), o color elegido por el usuario.
@@ -106,3 +106,92 @@ Pendientes de decidir, en orden de utilidad aproximado:
 **Ideas relacionadas:**
 - Si hiciera falta mover una localización usada en viajes, lo correcto sería crear una nueva y cambiar a ella los viajes futuros, no los pasados.
 - Que el pasajero pueda poner su propio nombre a una localización ajena (como las etiquetas de temas ajenos, ETIQUETAS.md sección 7).
+## 5. Implementado: crear pulsando en el mapa del listado (23/12/2026)
+
+- **Clic en un punto vacío del mapa de `/location`:** aparece un marcador provisional (morado, «+») con un globo:
+  - la dirección, que se rellena sola por geocodificación inversa (Nominatim, en español) y se puede corregir a mano;
+  - el nombre (opcional y privado);
+  - «Guardar aquí» y «Cancelar».
+- **Ajustar antes de guardar:** el marcador se puede arrastrar para afinar, y otro clic en el mapa lo mueve; en ambos casos se vuelve a buscar la dirección. «Guardar» se activa cuando hay dirección.
+- **Descartar:** «Cancelar», cerrar el globo o abrir el de otra localización quitan el marcador provisional. Un clic en un marcador existente abre su globo y no crea nada.
+- **Formulario del globo:** es un `LocationType` real, que el controlador crea en `index` como `nueva`. Se envía a la acción de crear de siempre (`/location/map?redirect_to=/location`), con su CSRF y validación.
+- **Vuelta al listado:** con el aviso «Localización creada: …» y `#loc-ID`. El listado resalta la nueva y abre su globo. El mismo `#loc-ID` sirve al volver de editar.
+- **Sin localizaciones:** el mapa se muestra igualmente (centrado en Marín) para poder crear la primera pulsando en él. Antes no había mapa.
+- **Validación nueva en `Location`** (antes, una dirección vacía daba un **error 500** por la restricción NOT NULL de la base de datos):
+  - dirección obligatoria (hasta 255);
+  - latitud y longitud obligatorias y en rango (±90 y ±180).
+
+  Ahora se responde 422 con el aviso, y `_form` muestra también los errores de los campos ocultos (coordenadas).
+- **Pruebas** (`MapaLocalizacionesTest`): crear desde el formulario del globo (vuelta con `#loc-ID`, aviso, dueño y nombre), y sin dirección, sin coordenadas o con latitud 95 (422, no se crea).
+
+  En navegador (admin de desarrollo, datos temporales ya borrados):
+  - un clic en un marcador existente no crea;
+  - un clic en un hueco rellena la dirección y las coordenadas;
+  - «Cancelar» quita el marcador;
+  - «Guardar aquí» vuelve con la nueva resaltada, su globo abierto, y calle y ciudad rellenas.
+
+**Ideas:**
+- ~~Botón «Mi posición» en el mapa del listado~~ (hecho, sección 6).
+- Buscador de direcciones en el propio mapa.
+- Al crear desde el mapa, avisar si hay otra propia muy cerca (enlaza con los duplicados, punto 4 de la sección 3).
+## 6. Mi posición, vista satélite, resaltado y arrastrar para mover
+
+**Petición:**
+- botón «Mi posición» en el mapa del listado, y crear una localización ahí;
+- vista satélite;
+- resaltar en el listado la localización del marcador elegido;
+- «¿Sería complicado arrastrar los marcadores de las que aún se pueden editar?» No lo era: está hecho.
+
+**Mi posición:**
+- **El botón:** un control propio de Leaflet (`ControlMiPosicion`, `#btn-mi-posicion`, icono de mira) bajo el zoom. Pide la posición **solo al pulsarlo**: nunca al cargar la página.
+- **Al encontrarla:** el mapa centra (zoom máximo 17) y dibuja un punto azul con el círculo de precisión. El globo «Estás aquí · Precisión: unos N m» trae el botón **«Crear una localización aquí»**, que abre el mismo globo de creación que un clic en el mapa (sección 5).
+- **Si falla:** se muestra un aviso en `#mensaje-mapa`. Hay un texto para el permiso denegado y otro genérico, con una pista sobre https.
+- **Producción:** la geolocalización del navegador **exige https** (solo `localhost` está exento).
+
+**Capas** (`templates/location/_capas_mapa.html.twig`):
+- **Las tres capas:**
+  - **Mapa:** OSM, la de siempre.
+  - **Satélite:** Esri World Imagery, con cobertura mundial.
+  - **Ortofoto PNOA (España):** WMTS del IGN, con más detalle en España. Su licencia es CC BY 4.0 y la atribución está puesta.
+- **Dónde aparecen:** el selector está arriba a la derecha. La función común `capasMapa(mapa)` se usa en el listado y en `_form` (crear y editar).
+- **Recordar la elección:** la capa elegida se guarda en `localStorage` (`mmi.mapa.capa`).
+- **Pendiente para producción:** revisar las condiciones de uso de Esri World Imagery. Admite uso no comercial con atribución, pero un uso intensivo o comercial puede requerir cuenta. Si molesta, basta con dejar solo PNOA.
+
+**Resaltado:**
+- **Antes:** ya existía, pero era tan sutil que no se notaba.
+- **Ahora la fila:** al abrir el globo de un marcador (clic o arrastre), la fila se pinta en azul claro con un borde izquierdo azul de 4 px y se desplaza a la vista (`scrollIntoView`).
+- **Ahora el marcador:** lleva un contorno naranja.
+- **Al cerrar el globo:** se quita el resaltado.
+- **Detalle técnico:** el marcador se resalta cambiando una clase y no con `setIcon`, que cortaría un arrastre en curso.
+
+**Arrastrar para mover:**
+- **Qué se puede arrastrar:** solo los marcadores de localizaciones propias que **no se usan en viajes** (`movible`). Las usadas siguen bloqueadas, igual que en la edición (sección 4). Casa y trabajo sí se pueden mover.
+- **Confirmación:** al soltar, un globo pregunta «¿Mover «X» aquí?» con la dirección nueva (Nominatim) y los botones «Mover» y «Cancelar». Cancelar o cerrar el globo devuelve el marcador a su sitio.
+- **Guardado:** `POST /location/{id}/mover` (`app_location_mover`) recibe las coordenadas y los campos de dirección y responde en JSON:
+  - pide `LOCATION_EDIT` (solo el dueño, ni siquiera el admin) y un CSRF propio `mover{id}`; si falta alguno, 403;
+  - si la localización se usa en viajes, 409;
+  - si los datos no son válidos, 422 y no se toca nada (`refresh`);
+  - si todo va bien, `{nombre, direccion, lat, lng}`. La página actualiza el marcador, su globo y la fila sin recargar, y avisa con «Localización movida: …».
+- **Dónde va el token:** en los datos del mapa, y solo en las movibles.
+
+**Pruebas:**
+- **`MoverLocalizacionTest`** (5):
+  - el dueño mueve;
+  - la usada en viajes no lleva token, y con uno ajeno se rechaza;
+  - datos no válidos;
+  - solo el dueño (intruso y admin 403, anónimo al login);
+  - la página trae las capas y el control.
+- **Suite completa:** 177 tests OK.
+- **En navegador** (Edge sin interfaz, admin de desarrollo, datos temporales ya borrados):
+  - el selector tiene tres capas, y «Satélite» carga las teselas de Esri y se recuerda;
+  - un clic en un marcador resalta la fila y el icono, y al cerrar el globo se quita;
+  - la usada no se puede arrastrar y la libre sí;
+  - al arrastrar y cancelar, vuelve a su sitio;
+  - al arrastrar y mover, se guarda en la base de datos con la dirección nueva y se actualiza la fila;
+  - «Mi posición» (simulada) muestra el punto azul y el globo, y «Crear aquí» abre el formulario con la dirección rellena;
+  - con el permiso denegado, sale el aviso.
+
+**Ideas:**
+- **Deshacer:** un «Deshacer» tras mover (guardando las coordenadas anteriores un rato).
+- **Seguir la posición:** `watch` en «Mi posición» (seguir la posición en movimiento), útil quizá para el coche.
+- **Arrastrar en el móvil:** en pantallas táctiles, arrastrar compite con mover el mapa. Si molesta, se podría exigir una pulsación larga o un botón «Mover» en el globo.

@@ -1,8 +1,17 @@
 {#
-    Mis localizaciones: mapa con todas (Leaflet + OpenStreetMap) y lista
-    enlazada. Al pulsar una de la lista se centra en el mapa; al pulsar un
-    marcador se resalta en la lista. El icono indica el uso: casa, trabajo u
-    otra (doc/LOCALIZACIONES.md).
+    Mis localizaciones: mapa con todas (Leaflet) y lista enlazada
+    (doc/LOCALIZACIONES.md, secciones 2, 5 y 6).
+
+    - Al pulsar una de la lista se centra en el mapa; al pulsar un marcador (o
+      abrir su globo) se resalta en la lista.
+    - El icono indica el uso: casa, trabajo u otra.
+    - Capas: mapa, satélite y ortofoto PNOA (location/_capas_mapa).
+    - Crear: clic en un punto vacío o «Mi posición» → «Crear aquí». Marcador
+      provisional (arrastrable) con un globo que contiene el formulario «nueva»
+      (LocationType); se envía a la acción de crear, que vuelve con #loc-ID.
+    - Mover: los marcadores de las que no se han usado en viajes se pueden
+      arrastrar; se pide confirmación con la nueva dirección y se guarda con
+      app_location_mover (JSON).
 #}
 {% extends 'base.html.twig' %}
 
@@ -15,7 +24,8 @@
     <style>
         #mapa-localizaciones { height: 480px; border-radius: .5rem; z-index: 0; }
         #lista-localizaciones { max-height: 480px; overflow-y: auto; }
-        #lista-localizaciones .list-group-item.activa { background-color: #e7f1ff; }
+        #lista-localizaciones .list-group-item { border-left: 4px solid transparent; transition: background-color .2s, border-color .2s; }
+        #lista-localizaciones .list-group-item.activa { background-color: #dbe9ff; border-left-color: #1572e8; }
         .marcador-loc {
             width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
             display: flex; align-items: center; justify-content: center;
@@ -25,6 +35,14 @@
         .marcador-loc.casa { background: #31ce36; }
         .marcador-loc.trabajo { background: #1572e8; }
         .marcador-loc.otra { background: #f25961; }
+        .marcador-loc.nueva { background: #6861ce; }
+        .marcador-loc.activo { outline: 3px solid #ffad46; outline-offset: 1px; }
+        .leaflet-marker-draggable .marcador-loc { cursor: move; }
+        .mi-posicion { width: 16px; height: 16px; border-radius: 50%; background: #1572e8; border: 3px solid #fff; box-shadow: 0 0 0 2px #1572e8a0; }
+        .control-mi-posicion a { font-size: 16px; color: #333; }
+        .control-mi-posicion a.buscando i { animation: fa-spin 1s linear infinite; }
+        #form-nueva { min-width: 240px; }
+        #form-nueva .form-control { font-size: .85rem; }
     </style>
 {% endblock %}
 
@@ -40,23 +58,26 @@
         <a href="{{ path('app_location', {redirect_to: path('app_location_index')}) }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nueva localización</a>
     </div>
 
-    {% if locations is empty %}
-        <div class="card"><div class="card-body text-muted" id="sin-localizaciones">
-            Todavía no tienes localizaciones. Las usas como casa o trabajo en tu perfil y como origen o destino de tus viajes.
-            <a href="{{ path('app_location', {redirect_to: path('app_location_index')}) }}">Crea la primera</a>.
-        </div></div>
-    {% else %}
-        <div class="row g-3">
-            <div class="col-lg-7">
-                <div id="mapa-localizaciones" aria-label="Mapa de mis localizaciones"></div>
-                <p class="small text-muted mt-1 mb-0">
-                    <i class="fas fa-home text-success"></i> Casa ·
-                    <i class="fas fa-briefcase text-primary"></i> Trabajo ·
-                    <i class="fas fa-map-marker-alt text-danger"></i> Otras.
-                    Mapa © colaboradores de OpenStreetMap.
-                </p>
-            </div>
-            <div class="col-lg-5">
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div id="mapa-localizaciones" aria-label="Mapa de mis localizaciones"></div>
+            <div class="small mt-1" id="mensaje-mapa" role="status" aria-live="polite"></div>
+            <p class="small text-muted mt-1 mb-0">
+                <i class="fas fa-mouse-pointer"></i> <strong>Pulsa en un punto vacío del mapa</strong> o en <i class="fas fa-crosshairs"></i> <strong>Mi posición</strong> para añadir una localización.
+                <i class="fas fa-arrows-alt"></i> Arrastra un marcador para moverla (las usadas en viajes no se pueden mover).<br>
+                <i class="fas fa-home text-success"></i> Casa ·
+                <i class="fas fa-briefcase text-primary"></i> Trabajo ·
+                <i class="fas fa-map-marker-alt text-danger"></i> Otras ·
+                <i class="fas fa-layer-group"></i> Mapa, satélite u ortofoto, arriba a la derecha.
+            </p>
+        </div>
+        <div class="col-lg-5">
+            {% if locations is empty %}
+                <div class="card"><div class="card-body text-muted" id="sin-localizaciones">
+                    Todavía no tienes localizaciones. Las usas como casa o trabajo en tu perfil y como origen o destino de tus viajes.
+                    Pulsa en el mapa para crear la primera, o usa «Nueva localización».
+                </div></div>
+            {% else %}
                 <div class="list-group" id="lista-localizaciones">
                     {% for location in locations %}
                         {% set uso = usos[location.id] ?? null %}
@@ -90,91 +111,335 @@
                     {% endfor %}
                 </div>
                 <p class="small text-muted mt-1 mb-0">{{ locations|length }} {{ locations|length == 1 ? 'localización' : 'localizaciones' }}</p>
-            </div>
+            {% endif %}
         </div>
-    {% endif %}
+    </div>
+
+    {# Formulario del globo de «nueva localización» (el script lo mete en el globo) #}
+    <div hidden>
+        <div id="globo-nueva">
+            {{ form_start(nueva, {attr: {id: 'form-nueva'}}) }}
+                <strong class="d-block mb-1"><i class="fas fa-plus-circle"></i> Nueva localización</strong>
+                {{ form_widget(nueva.address, {attr: {class: 'form-control form-control-sm mb-1', placeholder: 'Buscando la dirección…', 'aria-label': 'Dirección'}}) }}
+                {{ form_widget(nueva.nombre, {attr: {class: 'form-control form-control-sm mb-1', placeholder: 'Nombre (opcional, solo lo ves tú)', 'aria-label': 'Nombre'}}) }}
+                <div class="small text-muted mb-2">Puedes arrastrar el marcador para afinar.</div>
+                <button class="btn btn-sm btn-primary" id="guardar-nueva" disabled><i class="fas fa-save"></i> Guardar aquí</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="cancelar-nueva">Cancelar</button>
+            {{ form_end(nueva) }}
+        </div>
+    </div>
 
     <div class="mt-3"><a href="{{ path('app_dashboard') }}" class="btn btn-secondary">Volver al Panel de Control</a></div>
 {% endblock %}
 
 {% block javascripts %}
     {{ parent() }}
-    {% if locations is not empty %}
-        {% import _self as m %}
-        {% set puntos = [] %}
-        {% for location in locations %}
-            {% set puntos = puntos|merge([{id: location.id, lat: location.latitude, lng: location.longitude, nombre: location.etiquetaPara(app.user), direccion: location.address, tipo: m.tipo(usos[location.id] ?? null)|trim, url: path('app_location_show', {id: location.id})}]) %}
-        {% endfor %}
-        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-                integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-        <script>
-            (function () {
-                const puntos = {{ puntos|json_encode|raw }};
-                const iconos = { casa: 'fas fa-home', trabajo: 'fas fa-briefcase', otra: 'fas fa-map-marker-alt' };
-                const mapa = L.map('mapa-localizaciones');
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-                }).addTo(mapa);
+    {% import _self as m %}
+    {% set puntos = [] %}
+    {% for location in locations %}
+        {% set uso = usos[location.id] ?? null %}
+        {% set movible = not (uso and uso.viajes > 0) %}
+        {% set puntos = puntos|merge([{
+            id: location.id, lat: location.latitude, lng: location.longitude,
+            nombre: location.etiquetaPara(app.user), direccion: location.address,
+            tipo: m.tipo(uso)|trim, url: path('app_location_show', {id: location.id}),
+            movible: movible,
+            mover: movible ? path('app_location_mover', {id: location.id}) : null,
+            token: movible ? csrf_token('mover' ~ location.id) : null,
+        }]) %}
+    {% endfor %}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    {{ include('location/_capas_mapa.html.twig') }}
+    <script>
+        (function () {
+            const puntos = {{ puntos|json_encode|raw }};
+            const iconos = { casa: 'fas fa-home', trabajo: 'fas fa-briefcase', otra: 'fas fa-map-marker-alt', nueva: 'fas fa-plus' };
+            const mapa = L.map('mapa-localizaciones');
+            capasMapa(mapa);
 
-                const marcadores = {};
-                const fila = (id) => document.getElementById('loc-' + id);
-                const resaltar = (id) => {
-                    document.querySelectorAll('#lista-localizaciones .activa').forEach((el) => el.classList.remove('activa'));
-                    const el = fila(id);
-                    if (el) {
-                        el.classList.add('activa');
-                        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-                    }
+            const mensaje = (texto, tipo = 'muted') => {
+                const el = document.getElementById('mensaje-mapa');
+                el.className = 'small mt-1 text-' + tipo;
+                el.textContent = texto;
+            };
+            const icono = (tipo) => L.divIcon({
+                className: '',
+                html: '<div class="marcador-loc ' + tipo + '"><i class="' + iconos[tipo] + '"></i></div>',
+                iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28],
+            });
+            const el = (etiqueta, clase, texto) => {
+                const e = document.createElement(etiqueta);
+                if (clase) e.className = clase;
+                if (texto !== undefined) e.textContent = texto; // nunca como HTML
+                return e;
+            };
+
+            // Geocodificación inversa (Nominatim): dirección y partes
+            async function direccionDe(lat, lng) {
+                const res = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&accept-language=es&lat=' + lat + '&lon=' + lng);
+                const d = await res.json();
+                const a = d.address || {};
+                return {
+                    address: d.display_name || '',
+                    street: a.road ?? a.pedestrian ?? a.street ?? '',
+                    city: a.city ?? a.town ?? a.village ?? a.municipality ?? '',
+                    state: a.province ?? a.state ?? '',
+                    postcode: a.postcode ?? '',
+                    country: a.country ?? '',
                 };
+            }
 
-                puntos.forEach((p) => {
-                    if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return;
-                    const icono = L.divIcon({
-                        className: '',
-                        html: '<div class="marcador-loc ' + p.tipo + '"><i class="' + iconos[p.tipo] + '"></i></div>',
-                        iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28],
-                    });
-                    // Contenido del globo con textContent: los nombres no se interpretan como HTML
-                    const globo = document.createElement('div');
-                    const titulo = document.createElement('strong');
-                    titulo.textContent = p.nombre;
-                    const direccion = document.createElement('div');
-                    direccion.className = 'small text-muted';
-                    direccion.textContent = p.direccion;
-                    const enlace = document.createElement('a');
-                    enlace.href = p.url;
-                    enlace.textContent = 'Ver la ficha';
-                    globo.append(titulo, direccion, enlace);
+            // ---- marcadores y lista enlazados ----
+            const marcadores = {};
+            const datos = {};
+            let activo = null;
+            const fila = (id) => document.getElementById('loc-' + id);
+            // Marca el icono con una clase (sin setIcon, que cortaría un arrastre en curso)
+            const marcarIcono = (id, si) => marcadores[id]?.getElement()?.querySelector('.marcador-loc')?.classList.toggle('activo', si);
+            const resaltar = (id) => {
+                if (activo !== null) marcarIcono(activo, false);
+                document.querySelectorAll('#lista-localizaciones .activa').forEach((e) => e.classList.remove('activa'));
+                activo = id;
+                if (id === null) return;
+                marcarIcono(id, true);
+                const f = fila(id);
+                if (f) {
+                    f.classList.add('activa');
+                    f.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            };
 
-                    marcadores[p.id] = L.marker([p.lat, p.lng], { icon: icono, title: p.nombre, riseOnHover: true })
-                        .addTo(mapa)
-                        .bindPopup(globo)
-                        .on('click', () => resaltar(p.id));
-                });
+            function globoDe(p) {
+                const g = el('div');
+                g.append(el('strong', '', p.nombre), el('div', 'small text-muted', p.direccion));
+                const enlace = el('a', '', 'Ver la ficha');
+                enlace.href = p.url;
+                g.append(enlace);
+                g.append(el('div', 'small text-muted mt-1', p.movible ? 'Arrastra el marcador para moverla.' : 'Usada en viajes: no se puede mover.'));
+                return g;
+            }
 
-                // Encuadre: todas a la vista (una sola, con zoom de calle)
-                const coords = Object.values(marcadores).map((mk) => mk.getLatLng());
-                if (coords.length === 1) {
-                    mapa.setView(coords[0], 15);
-                } else if (coords.length > 1) {
-                    mapa.fitBounds(L.latLngBounds(coords), { padding: [30, 30], maxZoom: 15 });
+            puntos.forEach((p) => {
+                if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return;
+                datos[p.id] = p;
+                const mk = L.marker([p.lat, p.lng], {
+                    icon: icono(p.tipo), title: p.nombre, riseOnHover: true, draggable: p.movible, autoPan: true,
+                }).addTo(mapa).bindPopup(globoDe(p));
+                mk.on('click popupopen', () => resaltar(p.id));
+                mk.on('popupclose', () => { if (activo === p.id && !mk.dragging?.moving?.()) resaltar(null); });
+                if (p.movible) {
+                    mk.on('dragstart', () => { mk.closePopup(); resaltar(p.id); });
+                    mk.on('dragend', () => confirmarMovimiento(p, mk));
+                }
+                marcadores[p.id] = mk;
+            });
+
+            // Encuadre: todas a la vista (una sola, con zoom de calle; ninguna, Marín)
+            const coords = Object.values(marcadores).map((mk) => mk.getLatLng());
+            if (coords.length === 1) {
+                mapa.setView(coords[0], 15);
+            } else if (coords.length > 1) {
+                mapa.fitBounds(L.latLngBounds(coords), { padding: [30, 30], maxZoom: 15 });
+            } else {
+                mapa.setView([42.3896237, -8.7126597], 12);
+            }
+
+            // Vuelta de editar o crear (#loc-ID): resaltar y abrir su globo
+            const vuelta = location.hash.match(/^#loc-(\d+)$/);
+            if (vuelta && marcadores[vuelta[1]]) {
+                mapa.setView(marcadores[vuelta[1]].getLatLng(), Math.max(mapa.getZoom(), 15));
+                marcadores[vuelta[1]].openPopup();
+            }
+
+            // De la lista al mapa (clic o Intro), sin interferir con sus botones
+            document.querySelectorAll('#lista-localizaciones [data-loc-id]').forEach((f) => {
+                const ir = (e) => {
+                    if (e.target.closest('a, button, form')) return;
+                    const mk = marcadores[f.dataset.locId];
+                    if (!mk) return;
+                    mapa.flyTo(mk.getLatLng(), Math.max(mapa.getZoom(), 15), { duration: .6 });
+                    mk.openPopup();
+                };
+                f.addEventListener('click', ir);
+                f.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir(e); });
+            });
+
+            // ---- mover arrastrando (solo las no usadas en viajes) ----
+            async function confirmarMovimiento(p, mk) {
+                const origen = L.latLng(p.lat, p.lng);
+                const destino = mk.getLatLng();
+                const g = el('div');
+                g.append(el('strong', '', '¿Mover «' + p.nombre + '» aquí?'));
+                const dir = el('div', 'small text-muted mb-2', 'Buscando la dirección…');
+                const si = el('button', 'btn btn-sm btn-primary me-1', 'Mover');
+                const no = el('button', 'btn btn-sm btn-outline-secondary', 'Cancelar');
+                si.type = no.type = 'button';
+                si.disabled = true;
+                g.append(dir, si, no);
+
+                let resuelto = false;
+                const deshacer = () => {
+                    if (resuelto) return;
+                    resuelto = true;
+                    mk.setLatLng(origen);
+                    mk.setPopupContent(globoDe(p));
+                    mapa.closePopup();
+                };
+                const popup = L.popup({ closeOnClick: false, autoClose: true })
+                    .setLatLng(destino).setContent(g).openOn(mapa);
+                popup.on('remove', deshacer);
+                no.addEventListener('click', deshacer);
+
+                let nueva;
+                try {
+                    nueva = await direccionDe(destino.lat, destino.lng);
+                    dir.textContent = nueva.address || '(sin dirección)';
+                    si.disabled = !nueva.address;
+                } catch (e) {
+                    dir.textContent = 'No se ha podido obtener la dirección de ese punto.';
                 }
 
-                // De la lista al mapa (clic o Intro), sin interferir con sus botones
-                document.querySelectorAll('#lista-localizaciones [data-loc-id]').forEach((el) => {
-                    const ir = (e) => {
-                        if (e.target.closest('a, button, form')) return;
-                        const mk = marcadores[el.dataset.locId];
-                        if (!mk) return;
-                        mapa.flyTo(mk.getLatLng(), Math.max(mapa.getZoom(), 15), { duration: .6 });
+                si.addEventListener('click', async () => {
+                    si.disabled = true;
+                    const cuerpo = new FormData();
+                    cuerpo.append('_token', p.token);
+                    cuerpo.append('latitude', destino.lat);
+                    cuerpo.append('longitude', destino.lng);
+                    Object.entries(nueva).forEach(([k, v]) => cuerpo.append(k, v));
+                    try {
+                        const res = await fetch(p.mover, { method: 'POST', body: cuerpo, headers: { 'Accept': 'application/json' } });
+                        const r = await res.json();
+                        if (!res.ok) throw new Error(r.error || 'No se ha podido mover.');
+                        Object.assign(p, { lat: r.lat, lng: r.lng, nombre: r.nombre, direccion: r.direccion });
+                        resuelto = true;
+                        mapa.closePopup();
+                        mk.setLatLng([r.lat, r.lng]).setPopupContent(globoDe(p));
+                        mk.options.title = r.nombre;
+                        const f = fila(p.id);
+                        if (f) {
+                            f.querySelector('.nombre').textContent = r.nombre;
+                            f.querySelector('.direccion').textContent = r.direccion;
+                        }
+                        mensaje('Localización movida: ' + r.nombre + '.', 'success');
                         mk.openPopup();
-                        resaltar(el.dataset.locId);
-                    };
-                    el.addEventListener('click', ir);
-                    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir(e); });
+                    } catch (e) {
+                        mensaje(e.message, 'danger');
+                        deshacer();
+                    }
                 });
-            })();
-        </script>
-    {% endif %}
+            }
+
+            // ---- crear: clic en el mapa o «Mi posición» ----
+            const globoNueva = document.getElementById('globo-nueva');
+            const campo = (n) => document.getElementById('location_' + n);
+            const guardar = document.getElementById('guardar-nueva');
+            let provisional = null;
+            let consulta = 0;
+
+            async function ubicar(lat, lng) {
+                campo('latitude').value = lat;
+                campo('longitude').value = lng;
+                ['street', 'city', 'state', 'postcode', 'country', 'address'].forEach((n) => { campo(n).value = ''; });
+                guardar.disabled = true;
+                const esta = ++consulta;
+                try {
+                    const d = await direccionDe(lat, lng);
+                    if (esta !== consulta) return; // ya se movió a otro punto
+                    Object.entries(d).forEach(([k, v]) => { campo(k).value = v; });
+                } catch (e) {
+                    // Sin dirección automática: se puede escribir a mano
+                }
+                if (esta === consulta) {
+                    campo('address').placeholder = 'Escribe la dirección';
+                    guardar.disabled = campo('address').value.trim() === '';
+                    campo('nombre').focus();
+                }
+            }
+            campo('address').addEventListener('input', () => { guardar.disabled = campo('address').value.trim() === ''; });
+
+            function quitar() {
+                if (!provisional) return;
+                const mk = provisional;
+                provisional = null;
+                consulta++;
+                mapa.removeLayer(mk);
+            }
+            document.getElementById('cancelar-nueva').addEventListener('click', quitar);
+
+            function crearEn(latlng) {
+                resaltar(null);
+                if (!provisional) {
+                    provisional = L.marker(latlng, { draggable: true, icon: icono('nueva') })
+                        .addTo(mapa)
+                        .bindPopup(globoNueva, { minWidth: 260, closeOnClick: false, autoClose: true })
+                        .on('dragend', (ev) => {
+                            const p = ev.target.getLatLng();
+                            provisional.openPopup();
+                            ubicar(p.lat, p.lng);
+                        })
+                        .on('popupclose', () => {
+                            // Cerrar el globo descarta la nueva (salvo al arrastrar)
+                            setTimeout(() => { if (provisional && !provisional.isPopupOpen() && !provisional.dragging?.moving?.()) quitar(); }, 0);
+                        });
+                } else {
+                    provisional.setLatLng(latlng);
+                }
+                provisional.openPopup();
+                ubicar(latlng.lat, latlng.lng);
+            }
+            mapa.on('click', (e) => crearEn(e.latlng));
+
+            // ---- Mi posición (geolocalización solo al pulsar) ----
+            let miPosicion = null;
+            const ControlMiPosicion = L.Control.extend({
+                options: { position: 'topleft' },
+                onAdd() {
+                    const caja = L.DomUtil.create('div', 'leaflet-bar leaflet-control control-mi-posicion');
+                    const a = L.DomUtil.create('a', '', caja);
+                    a.href = '#';
+                    a.id = 'btn-mi-posicion';
+                    a.title = 'Mi posición';
+                    a.setAttribute('role', 'button');
+                    a.setAttribute('aria-label', 'Mi posición');
+                    a.innerHTML = '<i class="fas fa-crosshairs"></i>';
+                    L.DomEvent.disableClickPropagation(caja);
+                    L.DomEvent.on(a, 'click', (e) => {
+                        L.DomEvent.preventDefault(e);
+                        a.classList.add('buscando');
+                        mensaje('Buscando tu posición…');
+                        mapa.locate({ setView: true, maxZoom: 17, enableHighAccuracy: true, timeout: 15000 });
+                    });
+                    return caja;
+                },
+            });
+            new ControlMiPosicion().addTo(mapa);
+
+            mapa.on('locationfound', (e) => {
+                document.getElementById('btn-mi-posicion').classList.remove('buscando');
+                mensaje('');
+                if (miPosicion) mapa.removeLayer(miPosicion);
+                const precision = Math.round(e.accuracy);
+                const g = el('div');
+                g.append(el('strong', '', 'Estás aquí'), el('div', 'small text-muted mb-2', 'Precisión: unos ' + precision + ' m'));
+                const crear = el('button', 'btn btn-sm btn-primary', 'Crear una localización aquí');
+                crear.type = 'button';
+                crear.id = 'crear-en-mi-posicion';
+                crear.addEventListener('click', () => { mapa.closePopup(); crearEn(e.latlng); });
+                g.append(crear);
+                miPosicion = L.layerGroup([
+                    L.circle(e.latlng, { radius: e.accuracy, weight: 1, color: '#1572e8', fillOpacity: .1, interactive: false }),
+                    L.marker(e.latlng, { icon: L.divIcon({ className: '', html: '<div class="mi-posicion"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), title: 'Mi posición' })
+                        .bindPopup(g),
+                ]).addTo(mapa);
+                miPosicion.getLayers()[1].openPopup();
+            });
+            mapa.on('locationerror', (e) => {
+                document.getElementById('btn-mi-posicion').classList.remove('buscando');
+                mensaje(e.code === 1
+                    ? 'No has dado permiso para usar tu posición. Puedes activarlo en los ajustes del navegador para este sitio.'
+                    : 'No se ha podido obtener tu posición' + (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' ? ' (el navegador solo la da en páginas https).' : '.'), 'danger');
+            });
+        })();
+    </script>
 {% endblock %}

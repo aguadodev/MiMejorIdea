@@ -26,12 +26,18 @@ class Location
     private ?string $nombre = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Indica la dirección (escríbela o pulsa en el mapa).')]
+    #[Assert\Length(max: 255)]
     private ?string $address = null;
 
     #[ORM\Column(type: 'float')]
+    #[Assert\NotNull(message: 'Elige el punto en el mapa.')]
+    #[Assert\Range(min: -90, max: 90)]
     private ?float $latitude = null;
 
     #[ORM\Column(type: 'float')]
+    #[Assert\NotNull(message: 'Elige el punto en el mapa.')]
+    #[Assert\Range(min: -180, max: 180)]
     private ?float $longitude = null;
 
     #[ORM\Column(length: 255, nullable: true)]

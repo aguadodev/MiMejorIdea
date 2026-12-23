@@ -1,0 +1,39 @@
+{#
+    Capas de fondo de los mapas de localizaciones (listado y formulario):
+    mapa (OpenStreetMap), satélite (Esri World Imagery, mundial) y ortofoto
+    PNOA (IGN, solo España, CC BY 4.0). Selector arriba a la derecha; la capa
+    elegida se recuerda en el navegador (localStorage). Necesita Leaflet.
+
+    Uso: capasMapa(mapa) añade la capa recordada y el selector.
+#}
+<script>
+    function capasMapa(mapa) {
+        const CLAVE = 'mmi.mapa.capa';
+        const capas = {
+            'Mapa': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            }),
+            'Satélite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: 'Imágenes &copy; Esri, Maxar, Earthstar Geographics y la comunidad de usuarios de GIS',
+            }),
+            'Ortofoto PNOA (España)': L.tileLayer('https://www.ign.es/wmts/pnoa-ma?request=GetTile&service=WMTS&VERSION=1.0.0&Layer=OI.OrthoimageCoverage&Style=default&Format=image/jpeg&TileMatrixSet=GoogleMapsCompatible&TileMatrix={z}&TileRow={y}&TileCol={x}', {
+                maxZoom: 19,
+                attribution: 'PNOA cedido por &copy; <a href="https://www.ign.es">Instituto Geográfico Nacional</a>',
+            }),
+        };
+        let elegida = 'Mapa';
+        try {
+            const guardada = localStorage.getItem(CLAVE);
+            if (guardada && capas[guardada]) elegida = guardada;
+        } catch (e) { /* sin almacenamiento */ }
+        capas[elegida].addTo(mapa);
+        L.control.layers(capas, null, { position: 'topright' }).addTo(mapa);
+        mapa.on('baselayerchange', (e) => {
+            try { localStorage.setItem(CLAVE, e.name); } catch (err) { /* sin almacenamiento */ }
+        });
+
+        return capas;
+    }
+</script>
