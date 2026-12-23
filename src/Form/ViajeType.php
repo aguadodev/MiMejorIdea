@@ -48,7 +48,7 @@ class ViajeType extends AbstractType
             ->add('startLocation', EntityType::class, [
        
                 'class' => Location::class,
-                'choice_label' => 'address',
+                'choice_label' => [Location::class, 'etiquetaOpcion'], // nombre propio (son del usuario) y dirección
                 'placeholder' => 'Seleccionar localización *',
                 'label' => 'Localización de Origen',
                 'query_builder' => fn(LocationRepository $repo) =>
@@ -56,7 +56,7 @@ class ViajeType extends AbstractType
             ])
             ->add('endLocation', EntityType::class, [
                 'class' => Location::class,
-                'choice_label' => 'address',
+                'choice_label' => [Location::class, 'etiquetaOpcion'], // nombre propio (son del usuario) y dirección
                 'placeholder' => 'Seleccionar localización *',
                 'label' => 'Localización de Destino',
                 'query_builder' => fn(LocationRepository $repo) =>

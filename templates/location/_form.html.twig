@@ -1,4 +1,124 @@
+{#
+    Formulario de crear y editar una localización (LocationType).
+
+    - Nombre: opcional y privado (solo lo ve el dueño).
+    - Ubicación: se elige en el mapa (clic, arrastrar el marcador o escribir la
+      dirección: Nominatim). Al crear se parte de la posición del navegador; al
+      editar, del punto guardado, sin tocar la dirección hasta que se mueva.
+    - Si la localización ya se usó en viajes, la ubicación no se puede cambiar
+      (form.address no existe): se muestra solo para consultar.
+
+    Variables: form, location, boton (texto), bloqueada (bool, opcional).
+#}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
 {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn btn-primary">{{ button_label|default('Guardar') }}</button>
+    <div class="mb-3">{{ form_row(form.nombre) }}</div>
+
+    {% if form.address is defined %}
+        <div class="mb-3">
+            {{ form_label(form.address) }}
+            {{ form_widget(form.address) }}
+            <div class="form-text">Escribe la dirección, pulsa en el mapa o arrastra el marcador.</div>
+            {{ form_errors(form.address) }}
+        </div>
+        <div id="map" style="height: 420px;" class="mb-3"></div>
+    {% else %}
+        <div class="alert alert-light border" id="ubicacion-bloqueada">
+            <i class="fas fa-lock"></i> <strong>{{ location.address }}</strong><br>
+            La ubicación no se puede cambiar porque ya se ha usado en viajes. Si te hace falta otra, crea una localización nueva.
+        </div>
+        <div id="map" style="height: 240px;" class="mb-3"></div>
+    {% endif %}
+
+    <button class="btn btn-primary">{{ boton|default('Guardar') }}</button>
+    <a href="{{ path('app_location_index') }}" class="btn btn-secondary">Volver</a>
 {{ form_end(form) }}
+
+<script>
+(function () {
+    const editable = {{ (form.address is defined)|json_encode }};
+    // Punto guardado (editar) o null (crear: posición del navegador)
+    const guardado = {{ location.id and location.latitude is not null ? [location.latitude, location.longitude]|json_encode|raw : 'null' }};
+    const porDefecto = [42.3896237, -8.7126597]; // IES Chan do Monte de Marín
+
+    const map = L.map('map').setView(guardado || porDefecto, guardado ? 16 : 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    const marker = L.marker(guardado || porDefecto, { draggable: editable }).addTo(map);
+
+    if (!editable) return;
+
+    const campo = (nombre) => document.getElementById('location_' + nombre);
+
+    function updateHiddenFields(lat, lng) {
+        campo('latitude').value = lat;
+        campo('longitude').value = lng;
+    }
+
+    function updateAddressFields(details) {
+        const a = details.address || {};
+        campo('street').value = a.street ?? a.road ?? '';
+        campo('city').value = a.city ?? a.town ?? a.village ?? a.municipality ?? '';
+        campo('state').value = a.province ?? a.state ?? '';
+        campo('postcode').value = a.postcode ?? '';
+        campo('country').value = a.country ?? '';
+    }
+
+    async function reverseGeocode(lat, lng) {
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`);
+        return await res.json();
+    }
+
+    async function actualizar(lat, lng) {
+        updateHiddenFields(lat, lng);
+        const data = await reverseGeocode(lat, lng);
+        campo('address').value = data.display_name ?? '';
+        updateAddressFields(data);
+    }
+
+    // Autocompletado sin clave de API (Nominatim)
+    let timeout = null;
+    campo('address').addEventListener('input', function () {
+        clearTimeout(timeout);
+        timeout = setTimeout(async () => {
+            const q = this.value;
+            if (q.length < 3) return;
+            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(q)}`);
+            const results = await res.json();
+            if (results.length === 0) return;
+            const best = results[0];
+            map.setView([best.lat, best.lon], 16);
+            marker.setLatLng([best.lat, best.lon]);
+            updateHiddenFields(best.lat, best.lon);
+            updateAddressFields(best);
+        }, 500);
+    });
+
+    marker.on('dragend', (e) => {
+        const { lat, lng } = e.target.getLatLng();
+        actualizar(lat, lng);
+    });
+    map.on('click', (e) => {
+        marker.setLatLng(e.latlng);
+        actualizar(e.latlng.lat, e.latlng.lng);
+    });
+
+    // Crear: partir de la posición del navegador (si la da)
+    if (!guardado) {
+        new Promise((resolve, reject) => {
+            if (!navigator.geolocation) return reject('Geolocalización no soportada');
+            navigator.geolocation.getCurrentPosition((pos) => resolve([pos.coords.latitude, pos.coords.longitude]), reject);
+        }).catch(() => porDefecto).then((inicio) => {
+            map.setView(inicio, 16);
+            marker.setLatLng(inicio);
+            actualizar(inicio[0], inicio[1]);
+        });
+    }
+})();
+</script>

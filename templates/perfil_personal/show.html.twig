@@ -28,7 +28,7 @@
                 <td>
                 {% if perfil_personal.homeLocation %}
                     <a href="{{ path('app_location_show', {'id': perfil_personal.homeLocation.id}) }}">
-                    {{ perfil_personal.homeLocation }}</a>
+                    {{ perfil_personal.homeLocation.etiquetaPara(app.user) }}</a>
                 {% endif %}
                 </td>
             </tr>
@@ -37,7 +37,7 @@
                 <td>
                 {% if perfil_personal.workLocation %}
                     <a href="{{ path('app_location_show', {'id': perfil_personal.workLocation.id}) }}">
-                    {{ perfil_personal.workLocation }}</a>
+                    {{ perfil_personal.workLocation.etiquetaPara(app.user) }}</a>
                 {% endif %}
                 </td>
             </tr>

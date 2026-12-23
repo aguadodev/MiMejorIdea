@@ -17,6 +17,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *   es origen o destino de un viaje publicado (los viajes ya son visibles
  *   para usuarios autenticados).
  * - DELETE: sólo el propietario.
+ * - EDIT: sólo el propietario, tampoco el administrador: el nombre propio y
+ *   la ubicación son datos personales.
  *
  * @extends Voter<string, Location>
  */
@@ -24,6 +26,7 @@ final class LocationVoter extends Voter
 {
     public const VIEW = 'LOCATION_VIEW';
     public const DELETE = 'LOCATION_DELETE';
+    public const EDIT = 'LOCATION_EDIT';
 
     public function __construct(private readonly ViajeRepository $viajeRepository)
     {
@@ -31,7 +34,7 @@ final class LocationVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return \in_array($attribute, [self::VIEW, self::DELETE], true)
+        return \in_array($attribute, [self::VIEW, self::DELETE, self::EDIT], true)
             && $subject instanceof Location;
     }
 
@@ -42,13 +45,17 @@ final class LocationVoter extends Voter
             return false;
         }
 
-        // El administrador puede con todo
+        /** @var Location $subject */
+        $isOwner = $subject->getUser() !== null && $subject->getUser()->getId() === $user->getId();
+
+        if ($attribute === self::EDIT) {
+            return $isOwner;
+        }
+
+        // El administrador puede con todo lo demás
         if ($user->esAdmin()) {
             return true;
         }
-
-        /** @var Location $subject */
-        $isOwner = $subject->getUser() !== null && $subject->getUser()->getId() === $user->getId();
 
         return match ($attribute) {
             self::VIEW => $isOwner || $this->viajeRepository->usaLocalizacion($subject),

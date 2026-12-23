@@ -18,7 +18,7 @@
                 {% for viaje in d.proximos %}
                     <li>
                         <a href="{{ path('app_viaje_show', {id: viaje.id}) }}">{{ viaje.fechaHora|date('d/m H:i') }}</a>
-                        · {{ viaje.startLocation }} → {{ viaje.endLocation }}
+                        · {{ viaje.startLocation.etiquetaPara(app.user) }} → {{ viaje.endLocation.etiquetaPara(app.user) }}
                     </li>
                 {% endfor %}
             </ul>
@@ -30,7 +30,7 @@
                 {% for solicitud in d.misSolicitudes %}
                     <li>
                         <a href="{{ path('app_viaje_solicitud_show', {id: solicitud.id}) }}">{{ solicitud.viaje.fechaHora|date('d/m H:i') }}</a>
-                        · {{ solicitud.viaje.startLocation }} → {{ solicitud.viaje.endLocation }}
+                        · {{ solicitud.viaje.startLocation.etiquetaPara(app.user) }} → {{ solicitud.viaje.endLocation.etiquetaPara(app.user) }}
                         <span class="badge bg-{{ solicitud.estado.value == 'Aceptada' ? 'success' : 'secondary' }}">{{ solicitud.estado.value }}</span>
                     </li>
                 {% endfor %}

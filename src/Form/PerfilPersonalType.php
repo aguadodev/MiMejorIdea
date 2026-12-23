@@ -42,7 +42,7 @@ class PerfilPersonalType extends AbstractType
             ])*/
             ->add('homeLocation', EntityType::class, [
                 'class' => Location::class,
-                'choice_label' => 'address', // máis amigable que id
+                'choice_label' => [Location::class, 'etiquetaOpcion'], // nombre propio (son del usuario) y dirección
                 'required' => false,          // permite null
                 'placeholder' => 'Seleccionar localización *',
                 'label' => 'Localización Personal',
@@ -51,7 +51,7 @@ class PerfilPersonalType extends AbstractType
             ])
             ->add('workLocation', EntityType::class, [
                 'class' => Location::class,
-                'choice_label' => 'address', 
+                'choice_label' => [Location::class, 'etiquetaOpcion'], // nombre propio (son del usuario) y dirección
                 'required' => false,
                 'placeholder' => 'Seleccionar localización *',
                 'label' => 'Localización de Trabajo/Estudio',

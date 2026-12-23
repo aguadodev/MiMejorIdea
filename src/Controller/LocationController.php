@@ -3,7 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\Location;
+use App\Entity\User;
 use App\Form\LocationType;
+use App\Repository\LocationRepository;
+use App\Repository\ViajeRepository;
 use App\Security\Voter\LocationVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -67,14 +70,22 @@ final class LocationController extends AbstractController
 
 
     #[Route(name: 'app_location_index', methods: ['GET'])]
-    public function index(EntityManagerInterface $entityManager): Response
+    public function index(LocationRepository $locationRepository): Response
     {
-        $locations = $entityManager
-            ->getRepository(Location::class)
-            ->findByUser($this->getUser());
+        $user = $this->getUser();
+        \assert($user instanceof User);
+
+        // Por el nombre que se muestra (el propio o «Calle, Ciudad»), en orden alfabético español
+        $locations = $locationRepository->findByUser($user);
+        $orden = class_exists(\Collator::class) ? new \Collator('es_ES') : null;
+        usort($locations, fn (Location $a, Location $b) => $orden
+            ? $orden->compare($a->etiquetaPara($user), $b->etiquetaPara($user))
+            : strcasecmp($a->etiquetaPara($user), $b->etiquetaPara($user)));
 
         return $this->render('location/index.html.twig', [
             'locations' => $locations,
+            // Casa, trabajo y viajes de cada una: icono en el mapa y si se puede borrar
+            'usos' => $locationRepository->usos($user),
         ]);
     }
 
@@ -88,6 +99,34 @@ final class LocationController extends AbstractController
         ]);
     }
 
+
+    /**
+     * Editar una localización propia: el nombre siempre; la ubicación solo si
+     * no se ha usado en viajes (otros usuarios ya la han visto y es parte del
+     * historial). Si es la casa o el trabajo del perfil, se puede mover: el
+     * perfil se actualiza solo.
+     */
+    #[Route('/{id}/edit', name: 'app_location_edit', methods: ['GET', 'POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted(LocationVoter::EDIT, subject: 'location')]
+    public function edit(Request $request, Location $location, EntityManagerInterface $entityManager, ViajeRepository $viajeRepository): Response
+    {
+        $bloqueada = $viajeRepository->usaLocalizacion($location);
+        $form = $this->createForm(LocationType::class, $location, ['con_ubicacion' => !$bloqueada]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
+            $this->addFlash('success', 'Localización guardada: ' . $location->etiquetaPara($this->getUser()) . '.');
+
+            return $this->redirectToRoute('app_location_index', ['_fragment' => 'loc-' . $location->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('location/edit.html.twig', [
+            'location' => $location,
+            'form' => $form,
+            'bloqueada' => $bloqueada,
+        ]);
+    }
 
     #[Route('/{id}', name: 'app_location_delete', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted(LocationVoter::DELETE, subject: 'location')]
@@ -142,23 +181,4 @@ final class LocationController extends AbstractController
         ]);
     }
 */
-
-
-    /* #[Route('/{id}/edit', name: 'app_location_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, Location $location, EntityManagerInterface $entityManager): Response
-    {
-        $form = $this->createForm(Location1Type::class, $location);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
-
-            return $this->redirectToRoute('app_location_index', [], Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render('location/edit.html.twig', [
-            'location' => $location,
-            'form' => $form,
-        ]);
-    }*/
 }

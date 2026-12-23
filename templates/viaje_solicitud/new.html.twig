@@ -28,14 +28,14 @@
 				<th>Localización de Origen</th>
 				<td>
 					<a href="{{ path('app_location_show', {'id': viaje.startLocation.id}) }}">
-						{{ viaje.startLocation }}</a>
+						{{ viaje.startLocation.etiquetaPara(app.user) }}</a>
 				</td>
 			</tr>
 			<tr>
 				<th>Localización de Destino</th>
 				<td>
 					<a href="{{ path('app_location_show', {'id': viaje.endLocation.id}) }}">
-						{{ viaje.endLocation }}</a>
+						{{ viaje.endLocation.etiquetaPara(app.user) }}</a>
 				</td>
 			</tr>
 			<tr>

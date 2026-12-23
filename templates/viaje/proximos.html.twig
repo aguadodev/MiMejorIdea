@@ -31,8 +31,8 @@
         {% for viaje in viajes %}
             <tr>
                 <td>{{ viaje.fechaHora ? viaje.fechaHora|date('d-m-Y H:i') : '' }}</td>
-                <td>{{ viaje.startLocation }}</td>
-                <td>{{ viaje.endLocation }}</td>
+                <td>{{ viaje.startLocation.etiquetaPara(app.user) }}</td>
+                <td>{{ viaje.endLocation.etiquetaPara(app.user) }}</td>
                 <td>{{ viaje.plazas }}</td>
                 {#
                 <td>{{ viaje.createdAt ? viaje.createdAt|date('d-m-Y H:i') : '' }}</td>

@@ -1,67 +1,180 @@
+{#
+    Mis localizaciones: mapa con todas (Leaflet + OpenStreetMap) y lista
+    enlazada. Al pulsar una de la lista se centra en el mapa; al pulsar un
+    marcador se resalta en la lista. El icono indica el uso: casa, trabajo u
+    otra (doc/LOCALIZACIONES.md).
+#}
 {% extends 'base.html.twig' %}
 
-{% block title %}Mis Localizaciones{% endblock %}
+{% block title %}Mis localizaciones{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <style>
+        #mapa-localizaciones { height: 480px; border-radius: .5rem; z-index: 0; }
+        #lista-localizaciones { max-height: 480px; overflow-y: auto; }
+        #lista-localizaciones .list-group-item.activa { background-color: #e7f1ff; }
+        .marcador-loc {
+            width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4);
+        }
+        .marcador-loc i { transform: rotate(45deg); font-size: 13px; }
+        .marcador-loc.casa { background: #31ce36; }
+        .marcador-loc.trabajo { background: #1572e8; }
+        .marcador-loc.otra { background: #f25961; }
+    </style>
+{% endblock %}
+
+{# Icono y texto del uso de una localización #}
+{% macro tipo(uso) %}{{ uso and uso.casa ? 'casa' : (uso and uso.trabajo ? 'trabajo' : 'otra') }}{% endmacro %}
+{% macro icono(tipo) %}{{ {casa: 'fas fa-home', trabajo: 'fas fa-briefcase', otra: 'fas fa-map-marker-alt'}[tipo] }}{% endmacro %}
 
 {% block body %}
-    <h2>Mis Localizaciones</h2>
+    {% import _self as m %}
 
-	<div class="table-responsive" >
-    <table id="myTable">
-        <thead>
-            <tr>
-                <th>Dirección</th>
-                <th>Latitud, Longitud</th>
-                <th>Calle</th>
-                <th>Ciudad</th>
-                <th>Provincia</th>
-                <th>C.P.</th>
-                <th>País</th>
-                <th>Acciones</th>
-            </tr>
-        </thead>
-        <tbody>
-        {% for location in locations %}
-            <tr>
-                <td>{{ location.address }}</td>
-                <td>{{ location.latitude }},<br>{{ location.longitude }}</td>
-                <td>{{ location.street }}</td>
-                <td>{{ location.city }}</td>
-                <td>{{ location.state }}</td>
-                <td>{{ location.postcode }}</td>
-                <td>{{ location.country }}</td>
-                <td>
-                    <a href="{{ path('app_location_show', {'id': location.id}) }}" class="btn btn-primary btn-sm">Ver</a>
-                    {#<a href="{{ path('app_location_edit', {'id': location.id}) }}">edit</a>#}
-                    {{ include('location/_delete_form.html.twig') }}
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="10">No se encontraron registros</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <h2 class="mb-0"><i class="fas fa-map-marked-alt"></i> Mis localizaciones</h2>
+        <a href="{{ path('app_location', {redirect_to: path('app_location_index')}) }}" class="btn btn-primary"><i class="fas fa-plus"></i> Nueva localización</a>
     </div>
 
-    <a href="{{ path('app_location') }}" class="btn btn-primary">Crear nueva</a>
-	<div><a href="{{ path('app_dashboard') }}" class="btn btn-secondary">Volver al Panel de Control</a></div>
+    {% if locations is empty %}
+        <div class="card"><div class="card-body text-muted" id="sin-localizaciones">
+            Todavía no tienes localizaciones. Las usas como casa o trabajo en tu perfil y como origen o destino de tus viajes.
+            <a href="{{ path('app_location', {redirect_to: path('app_location_index')}) }}">Crea la primera</a>.
+        </div></div>
+    {% else %}
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div id="mapa-localizaciones" aria-label="Mapa de mis localizaciones"></div>
+                <p class="small text-muted mt-1 mb-0">
+                    <i class="fas fa-home text-success"></i> Casa ·
+                    <i class="fas fa-briefcase text-primary"></i> Trabajo ·
+                    <i class="fas fa-map-marker-alt text-danger"></i> Otras.
+                    Mapa © colaboradores de OpenStreetMap.
+                </p>
+            </div>
+            <div class="col-lg-5">
+                <div class="list-group" id="lista-localizaciones">
+                    {% for location in locations %}
+                        {% set uso = usos[location.id] ?? null %}
+                        {% set tipo = m.tipo(uso)|trim %}
+                        <div class="list-group-item" id="loc-{{ location.id }}" data-loc-id="{{ location.id }}" role="button" tabindex="0" title="Ver en el mapa">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="fw-bold"><i class="{{ m.icono(tipo)|trim }} me-1"></i> <span class="nombre">{{ location.etiquetaPara(app.user) }}</span></div>
+                                    <div class="small text-muted direccion">{{ location.address }}</div>
+                                    <div class="small mt-1 usos">
+                                        {% if uso and uso.casa %}<span class="badge bg-success">Casa</span>{% endif %}
+                                        {% if uso and uso.trabajo %}<span class="badge bg-primary">Trabajo</span>{% endif %}
+                                        {% if uso and uso.viajes %}<span class="badge bg-secondary">{{ uso.viajes }} {{ uso.viajes == 1 ? 'viaje' : 'viajes' }}</span>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-1 flex-shrink-0">
+                                    <a href="{{ path('app_location_show', {id: location.id}) }}" class="btn btn-sm btn-outline-primary" title="Ver la ficha"><i class="fas fa-eye"></i></a>
+                                    <a href="{{ path('app_location_edit', {id: location.id}) }}" class="btn btn-sm btn-outline-primary" title="Editar"><i class="fas fa-edit"></i></a>
+                                    {% if uso %}
+                                        {# En uso: borrarla rompería el perfil o los viajes #}
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="No se puede borrar: está en uso"><i class="fas fa-trash"></i></button>
+                                    {% else %}
+                                        <form method="post" action="{{ path('app_location_delete', {id: location.id}) }}" onsubmit="return confirm('¿Borrar esta localización?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ location.id) }}">
+                                            <button class="btn btn-sm btn-outline-danger" title="Borrar"><i class="fas fa-trash"></i></button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <p class="small text-muted mt-1 mb-0">{{ locations|length }} {{ locations|length == 1 ? 'localización' : 'localizaciones' }}</p>
+            </div>
+        </div>
+    {% endif %}
 
+    <div class="mt-3"><a href="{{ path('app_dashboard') }}" class="btn btn-secondary">Volver al Panel de Control</a></div>
+{% endblock %}
 
-    {# DATATABLES #}
-    <link rel="stylesheet" href="https://cdn.datatables.net/2.3.5/css/dataTables.dataTables.css" />
-    <script src="https://code.jquery.com/jquery-3.7.1.js"></script>    
-    <script src="https://cdn.datatables.net/2.3.5/js/dataTables.js"></script>
-    <script>
-        let table = new DataTable('#myTable', {
-            // options
-            language: {
-                url: '/datatables/i18n/es-ES.json'
-                },
-            order: [
-                [0, 'asc']
-                ]            
-        });
-    </script>    
+{% block javascripts %}
+    {{ parent() }}
+    {% if locations is not empty %}
+        {% import _self as m %}
+        {% set puntos = [] %}
+        {% for location in locations %}
+            {% set puntos = puntos|merge([{id: location.id, lat: location.latitude, lng: location.longitude, nombre: location.etiquetaPara(app.user), direccion: location.address, tipo: m.tipo(usos[location.id] ?? null)|trim, url: path('app_location_show', {id: location.id})}]) %}
+        {% endfor %}
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+                integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+        <script>
+            (function () {
+                const puntos = {{ puntos|json_encode|raw }};
+                const iconos = { casa: 'fas fa-home', trabajo: 'fas fa-briefcase', otra: 'fas fa-map-marker-alt' };
+                const mapa = L.map('mapa-localizaciones');
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+                }).addTo(mapa);
 
+                const marcadores = {};
+                const fila = (id) => document.getElementById('loc-' + id);
+                const resaltar = (id) => {
+                    document.querySelectorAll('#lista-localizaciones .activa').forEach((el) => el.classList.remove('activa'));
+                    const el = fila(id);
+                    if (el) {
+                        el.classList.add('activa');
+                        el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    }
+                };
+
+                puntos.forEach((p) => {
+                    if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) return;
+                    const icono = L.divIcon({
+                        className: '',
+                        html: '<div class="marcador-loc ' + p.tipo + '"><i class="' + iconos[p.tipo] + '"></i></div>',
+                        iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28],
+                    });
+                    // Contenido del globo con textContent: los nombres no se interpretan como HTML
+                    const globo = document.createElement('div');
+                    const titulo = document.createElement('strong');
+                    titulo.textContent = p.nombre;
+                    const direccion = document.createElement('div');
+                    direccion.className = 'small text-muted';
+                    direccion.textContent = p.direccion;
+                    const enlace = document.createElement('a');
+                    enlace.href = p.url;
+                    enlace.textContent = 'Ver la ficha';
+                    globo.append(titulo, direccion, enlace);
+
+                    marcadores[p.id] = L.marker([p.lat, p.lng], { icon: icono, title: p.nombre, riseOnHover: true })
+                        .addTo(mapa)
+                        .bindPopup(globo)
+                        .on('click', () => resaltar(p.id));
+                });
+
+                // Encuadre: todas a la vista (una sola, con zoom de calle)
+                const coords = Object.values(marcadores).map((mk) => mk.getLatLng());
+                if (coords.length === 1) {
+                    mapa.setView(coords[0], 15);
+                } else if (coords.length > 1) {
+                    mapa.fitBounds(L.latLngBounds(coords), { padding: [30, 30], maxZoom: 15 });
+                }
+
+                // De la lista al mapa (clic o Intro), sin interferir con sus botones
+                document.querySelectorAll('#lista-localizaciones [data-loc-id]').forEach((el) => {
+                    const ir = (e) => {
+                        if (e.target.closest('a, button, form')) return;
+                        const mk = marcadores[el.dataset.locId];
+                        if (!mk) return;
+                        mapa.flyTo(mk.getLatLng(), Math.max(mapa.getZoom(), 15), { duration: .6 });
+                        mk.openPopup();
+                        resaltar(el.dataset.locId);
+                    };
+                    el.addEventListener('click', ir);
+                    el.addEventListener('keydown', (e) => { if (e.key === 'Enter') ir(e); });
+                });
+            })();
+        </script>
+    {% endif %}
 {% endblock %}

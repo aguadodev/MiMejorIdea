@@ -1,14 +1,9 @@
 {% extends 'base.html.twig' %}
-{#######  BORRAR ###################}
 
-{% block title %}Edit Location{% endblock %}
+{% block title %}Editar localización{% endblock %}
 
 {% block body %}
-    <h1>Edit Location</h1>
-
-    {{ include('location/_form.html.twig', {'button_label': 'Actualizar'}) }}
-
-    <a href="{{ path('app_location_index') }}">back to list</a>
-
-    {{ include('location/_delete_form.html.twig') }}
+    <h2><i class="fas fa-edit"></i> Editar localización</h2>
+    <p class="text-muted">{{ location.etiquetaPara(app.user) }}</p>
+    {{ include('location/_form.html.twig', {boton: 'Guardar cambios'}) }}
 {% endblock %}

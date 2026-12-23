@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Repository\LocationRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: LocationRepository::class)]
 class Location
@@ -12,6 +13,17 @@ class Location
     #[ORM\GeneratedValue]
     #[ORM\Column]
     private ?int $id = null;
+
+    public const MAX_NOMBRE = 80;
+
+    /**
+     * Nombre propio («Casa de la abuela», «Gimnasio»...). Es privado: solo lo
+     * ve el dueño (etiquetaPara). __toString() no lo incluye porque es lo que
+     * ven los demás usuarios en los viajes y los correos.
+     */
+    #[ORM\Column(length: self::MAX_NOMBRE, nullable: true)]
+    #[Assert\Length(max: self::MAX_NOMBRE)]
+    private ?string $nombre = null;
 
     #[ORM\Column(length: 255)]
     private ?string $address = null;
@@ -44,10 +56,36 @@ class Location
     public function __toString(): string
     {
         // @TODO Mejorar toString: Añadir campo etiqueta para mostrar?
-        if (!$this->street && !$this->city)
-            return $this->address;
-        else
-            return ($this->street . ", " ?? '') . ($this->city ?? '');
+        // «Calle, Ciudad» con lo que haya; si no hay ninguna, la dirección completa
+        $partes = array_filter([$this->street, $this->city], fn (?string $p) => $p !== null && trim($p) !== '');
+
+        return $partes !== [] ? implode(', ', $partes) : (string) $this->address;
+    }
+
+    /**
+     * Cómo se le muestra la localización a un usuario: con su nombre propio
+     * si es el dueño y le ha puesto uno; si no, «Calle, Ciudad».
+     */
+    public function etiquetaPara(?User $user): string
+    {
+        return $this->nombre !== null && $this->esDe($user) ? $this->nombre : (string) $this;
+    }
+
+    /**
+     * Texto de la opción en los desplegables de perfil y viaje, que solo
+     * ofrecen localizaciones del propio usuario (o sin dueño): nombre propio
+     * y dirección.
+     */
+    public static function etiquetaOpcion(self $location): string
+    {
+        return $location->nombre !== null && $location->user !== null
+            ? $location->nombre . ' — ' . $location->address
+            : (string) $location->address;
+    }
+
+    public function esDe(?User $user): bool
+    {
+        return $user !== null && $this->user !== null && $this->user->getId() === $user->getId();
     }
 
     // -----------------------
@@ -57,6 +95,19 @@ class Location
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getNombre(): ?string
+    {
+        return $this->nombre;
+    }
+
+    public function setNombre(?string $nombre): self
+    {
+        $nombre = $nombre === null ? null : trim(preg_replace('/\s+/u', ' ', $nombre));
+        $this->nombre = $nombre === '' ? null : $nombre;
+
+        return $this;
     }
 
     public function getAddress(): ?string

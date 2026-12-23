@@ -3,7 +3,7 @@
 {% block title %}Localización{% endblock %}
 
 {% block body %}
-    <h2>Localización</h2>
+    <h2>{{ location.etiquetaPara(app.user) }}</h2>
 
     <div id="map" style="height: 240px;"></div>
 
@@ -12,6 +12,10 @@
         {% set es_propietario = location.user is not null and app.user is not null and location.user.id == app.user.id %}
         {% if es_propietario %}
             {# Datos privados de la localización que sólo el creador puede ver #}
+            <tr>
+                <th>Nombre</th>
+                <td>{{ location.nombre ?? '—' }} <span class="small text-muted">(privado: solo lo ves tú)</span></td>
+            </tr>
             <tr>
                 <th>Dirección</th>
                 <td>{{ location.address }}</td>
@@ -49,6 +53,9 @@
     </table>
 
     <a href="javascript:history.back()" class="btn btn-secondary">Volver</a>
+    {% if is_granted('LOCATION_EDIT', location) %}
+        <a href="{{ path('app_location_edit', {id: location.id}) }}" class="btn btn-primary"><i class="fas fa-edit"></i> Editar</a>
+    {% endif %}
 
     {# Sólo muestra el botón de borrar si el usuario creó la localización #}
     {% if is_granted('LOCATION_DELETE', location) %}
