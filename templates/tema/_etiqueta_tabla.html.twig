@@ -1,0 +1,31 @@
+{#
+    Temas de una etiqueta en la página del enlace compartido: tabla compacta
+    que se ordena por título, autor y año (DataTables, en etiqueta/compartida).
+    data-order lleva el valor sin HTML para ordenar; la clase de cada cabecera
+    dice cómo se ordena la columna.
+#}
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0" id="contenidos">
+        <thead>
+            <tr>
+                <th class="orden-texto">Título</th>
+                <th class="orden-texto">Autor</th>
+                <th class="orden-numero text-end">Año</th>
+                <th class="no-orden"><span class="visually-hidden">Enlaces</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for contenido in contenidos %}
+                <tr>
+                    <td data-order="{{ contenido.titulo }}"><a href="{{ path('app_tema_show', {id: contenido.id}) }}" class="titulo fw-bold">{{ contenido.titulo }}</a></td>
+                    <td data-order="{{ contenido.autor }}" class="autor">{{ contenido.autor }}</td>
+                    <td data-order="{{ contenido.anio ?? '' }}" class="text-end anio">{{ contenido.anio }}</td>
+                    <td class="text-end text-nowrap">
+                        {% if esDueno %}<span class="text-muted small me-2" title="{{ contenido.visibilidad.label }}"><i class="{{ contenido.visibilidad.icono }}"></i></span>{% endif %}
+                        <a href="{{ path('app_tema_atril', {id: contenido.id}) }}" class="small" title="Vista de atril"><i class="fas fa-book-open"></i><span class="d-none d-sm-inline"> Atril</span></a>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

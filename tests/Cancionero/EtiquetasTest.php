@@ -44,7 +44,8 @@ final class EtiquetasTest extends DatabaseWebTestCase
     /** Marcos: dos públicos, uno para registrados y uno privado. */
     private function etiquetaMarcos(User $yo): TemaEtiqueta
     {
-        $this->tema($yo, 'Alfonsina y el mar', Visibilidad::PUBLICO, ['Marcos']);
+        $this->tema($yo, 'Alfonsina y el mar', Visibilidad::PUBLICO, ['Marcos'])->setAnio(1969);
+        $this->em->flush();
         $this->tema($yo, 'Bésame mucho', Visibilidad::PUBLICO, ['Marcos', 'Boleros']);
         $this->tema($yo, 'Cucurrucucú', Visibilidad::COMPARTIDO, ['Marcos']);
         $this->tema($yo, 'Duerme negrito', Visibilidad::PRIVADO, ['Marcos']);
@@ -187,6 +188,10 @@ final class EtiquetasTest extends DatabaseWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h2', 'Marcos');
         self::assertSame(['Alfonsina y el mar', 'Bésame mucho'], $crawler->filter('#contenidos .titulo')->each(fn ($a) => $a->text()));
+        // Tabla ordenable con título, autor y año
+        self::assertSame(['Título', 'Autor', 'Año', 'Enlaces'], $crawler->filter('#contenidos thead th')->each(fn ($th) => trim($th->text())));
+        self::assertSame(['1969', ''], $crawler->filter('#contenidos tbody .anio')->each(fn ($td) => trim($td->text())));
+        self::assertStringContainsString("\$('#contenidos').DataTable(", (string) $this->client->getResponse()->getContent());
         self::assertSelectorTextContains('#solo-registrados', 'Hay 1 tema más');
         self::assertSelectorNotExists('#aviso-dueno');
         $contenido = (string) $this->client->getResponse()->getContent();

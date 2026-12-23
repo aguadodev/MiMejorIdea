@@ -38,6 +38,8 @@ final class TemaEtiquetaController extends AbstractEtiquetaController
             'prefijo' => 'app_tema_etiqueta_',
             'listado' => 'app_tema_index',
             'item' => 'tema/_etiqueta_item.html.twig',
+            // Enlace compartido: tabla ordenable por título, autor y año
+            'tabla' => 'tema/_etiqueta_tabla.html.twig',
             'titulo' => 'Mis etiquetas del cancionero',
             'icono' => 'fas fa-music',
             'uno' => 'tema',

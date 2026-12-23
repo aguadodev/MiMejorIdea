@@ -199,3 +199,88 @@ El «Estado de aprendizaje» (Por aprender, Aprendiendo, Dominado) es, como las 
 - **Tests:** `tests/Cancionero/EstadoAprendizajeTest.php`.
 
 **Idea de futuro:** si se llega a etiquetar temas ajenos (sección 7), tendría sentido llevar también un estado de aprendizaje propio de un tema ajeno. Haría falta sacar el estado del tema a una tabla por usuario y tema.
+
+## 10. Página compartida de temas: tabla ordenable (23/12/2026)
+
+La página del enlace secreto de una etiqueta del cancionero pasa de lista a tabla compacta, con columnas **Título, Autor y Año** y el enlace al atril.
+
+- **Ordenar por columnas:** con DataTables 1.10.16, que la plantilla base ya carga en local (`public/assets/js/plugin/datatables/`). No se usa CDN: la página es pública y así no se avisa a terceros de cada visita.
+- **Formato acotado:** sin paginación ni contadores, como antes. El buscador solo aparece con más de 10 temas, y las filas son más bajas que las del resto de tablas del tema visual.
+- **Orden:**
+  - Al abrirla, por título, como viene del servidor.
+  - Título y autor se ordenan en español (`localeCompare`): los acentos y la Ñ quedan en su sitio.
+  - Los temas sin año van siempre al final.
+- **Indicadores de orden:** el CSS de plugins del tema visual está desactivado en la base, así que las flechas (↕ ↑ ↓) y el relleno compacto van en un `<style>` de la propia página, sin afectar a otras.
+- **Móvil:** la columna del atril muestra solo el icono.
+- **Recetas:** su página compartida sigue como lista. La clave `tabla` de la configuración del controlador es opcional: solo la tiene `TemaEtiquetaController` (`tema/_etiqueta_tabla.html.twig`). Si se quisiera lo mismo para recetas, bastaría una plantilla con sus columnas (tipo, tiempo…).
+- **Pruebas:** columnas y años en `EtiquetasTest`. En navegador (Edge sin ventana), los clics en cada columna, en los dos sentidos, con datos temporales ya borrados.
+
+**Idea de futuro:** la ficha privada de la etiqueta (`/tema/etiquetas/{id}`) sigue como lista; podría usar la misma tabla.
+
+## 11. Recetas compartidas: tabla ordenable (23/12/2026)
+
+La página del enlace compartido de una etiqueta de recetas usa la misma tabla que la de temas (sección 10). Las columnas son **Título, Tipo, Tiempo** (preparación + cocción) y **Dificultad**, más el enlace a la vista de cocina.
+
+- **El JavaScript es común:** la clase de cada cabecera dice cómo se ordena su columna:
+  - `orden-texto`: en español, con acentos y Ñ;
+  - `orden-numero`: los vacíos siempre al final;
+  - `no-orden`: no se ordena.
+
+  Cada `_etiqueta_tabla.html.twig` declara sus columnas sin tocar el script.
+- **Pantallas estrechas:** la dificultad no se muestra, y la vista de cocina queda solo como icono.
+- **Prueba:** en `RecetaEtiquetasTest`, y en navegador con datos temporales ya borrados.
+
+## 12. Análisis: lista de reproducción de YouTube de una lista de temas (23/12/2026, sin implementar)
+
+Pregunta: ¿se puede generar una lista de reproducción de YouTube con los vídeos de un listado de temas, por ejemplo los de una etiqueta compartida?
+
+Sí. La aplicación ya extrae el identificador de cada vídeo (`Util\YouTube::id()`, `Tema::getVideosYoutube()`). Hay tres formas, de más sencilla a más completa.
+
+### A. Enlace «Reproducir todos» con `watch_videos` (sin cuenta, sin API)
+
+`https://www.youtube.com/watch_videos?video_ids=ID1,ID2,ID3`
+
+YouTube crea al vuelo una lista anónima y temporal, y la abre en youtube.com. Quien tenga cuenta puede guardarla desde allí.
+
+- **Pros:** un simple enlace, generado en la página. Sin claves ni OAuth, y nada se guarda en Google a nombre de nadie.
+- **Contras:**
+  - No está documentado oficialmente: funciona desde hace años, pero YouTube podría quitarlo.
+  - Admite unos 50 vídeos.
+  - La lista no tiene título y es temporal.
+
+### B. Reproductor incrustado en la propia página (IFrame Player API)
+
+Un reproductor de YouTube en la página compartida, con la cola de vídeos: `player.loadPlaylist(['ID1','ID2',…])`, o un iframe `youtube-nocookie.com/embed/ID1?playlist=ID2,ID3`.
+
+- **Pros:** API oficial y documentada. Se escucha sin salir de la aplicación, y se puede marcar en la tabla el tema que suena o saltar a uno con un clic. Con `youtube-nocookie.com`, YouTube no pone cookies hasta que se reproduce.
+- **Contras:** algo más de JavaScript. Hay vídeos cuyo dueño no permite incrustarlos, y el reproductor los salta o da error. La lista no queda en la cuenta de YouTube del visitante.
+
+### C. Crear una lista de verdad en la cuenta de YouTube del usuario (YouTube Data API v3)
+
+`playlists.insert` y un `playlistItems.insert` por vídeo, con OAuth de Google del usuario (permiso `youtube`).
+
+- **Pros:** lista permanente, con título («Temas para Marcos»), en su cuenta, compartible desde YouTube.
+- **Contras:**
+  - Proyecto en Google Cloud, pantalla de consentimiento OAuth y verificación de Google para un permiso sensible.
+  - Cuota diaria: 10.000 unidades, a unas 50 por inserción, unas 200 inserciones al día para toda la aplicación.
+  - Hay que guardar tokens y mantener la lista sincronizada si cambia la etiqueta.
+  - Solo sirve a usuarios con cuenta de Google.
+
+### Decisiones que habría que tomar en cualquiera de ellas
+
+- **Qué vídeo de cada tema:** un tema puede tener varios (versión original, tutorial, en directo…). Las opciones son:
+  - el primero;
+  - todos;
+  - uno marcado como «principal» en el formulario: una columna booleana en `tema_enlace`, o el orden de los enlaces.
+- **Orden de la lista:** el de la tabla. Con DataTables, el que el visitante haya elegido al pulsar las columnas.
+- **Privacidad:** igual que ahora, solo los temas que ese visitante puede ver. Los vídeos ya son enlaces públicos de YouTube, y no se envía nada de la aplicación a Google salvo los identificadores, en A y B solo cuando el visitante pulsa.
+- **Dónde:**
+  - en la página compartida de una etiqueta;
+  - en la ficha privada de la etiqueta;
+  - quizá en el listado filtrado del cancionero.
+
+### Recomendación
+
+1. Empezar por **A**: un botón «Reproducir en YouTube» en la página compartida y en la ficha de la etiqueta. Usaría el primer vídeo de cada tema, en el orden de la tabla, y un aviso si hay más de 50.
+2. Si se quiere escuchar dentro de la aplicación, añadir **B**: un reproductor plegable sobre la tabla. Sirve además de respaldo si `watch_videos` dejara de funcionar.
+3. Dejar **C** para cuando haya demanda real, porque la burocracia de Google y las cuotas no compensan para una etiqueta compartida.

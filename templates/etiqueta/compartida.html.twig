@@ -6,6 +6,22 @@
 
 {% block title %}{{ etiqueta.nombre }}{% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    {# Indicadores de orden de DataTables (el CSS del plugin no se carga en la base) #}
+    <style>
+        #contenidos thead th.sorting, #contenidos thead th.sorting_asc, #contenidos thead th.sorting_desc { cursor: pointer; white-space: nowrap; }
+        #contenidos thead th.sorting::after { content: " \2195"; opacity: .3; }
+        #contenidos thead th.sorting_asc::after { content: " \2191"; }
+        #contenidos thead th.sorting_desc::after { content: " \2193"; }
+        /* Más compacta que las tablas del tema (que fuerzan el relleno con !important) */
+        #contenidos.table > tbody > tr > td, #contenidos.table thead th { padding: .45rem .75rem !important; }
+        #contenidos.table thead th { font-size: .8rem; }
+        #contenidos_wrapper .dataTables_filter { margin-bottom: .5rem; }
+        #contenidos_wrapper .dataTables_filter input { margin-left: 0; max-width: 18rem; }
+    </style>
+{% endblock %}
+
 {% block body %}
     <h2><i class="{{ config.icono }}"></i> {{ etiqueta.nombre }}</h2>
     <p class="text-muted">Lista de {{ config.varios }} compartida contigo.</p>
@@ -22,6 +38,8 @@
         <div class="card-body">
             {% if contenidos is empty %}
                 <p class="text-muted mb-0" id="lista-vacia">No hay {{ config.varios }} que puedas ver en esta lista.</p>
+            {% elseif config.tabla is defined %}
+                {{ include(config.tabla) }}
             {% else %}
                 <ul class="list-unstyled mb-0" id="contenidos">
                     {% for contenido in contenidos %}
@@ -40,5 +58,45 @@
             Hay {{ soloRegistrados }} {{ soloRegistrados == 1 ? config.uno : config.varios }} más en esta lista para usuarios registrados.
             <a href="{{ path('app_login') }}">Inicia sesión</a> y vuelve a abrir el enlace.
         </div>
+    {% endif %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {% if config.tabla is defined and contenidos|length > 1 %}
+        <script>
+            // Orden por columnas (DataTables 1.10, ya cargado en la base). Sin
+            // paginación ni contadores: la lista se ve entera, como antes.
+            jQuery(function ($) {
+                $.extend($.fn.dataTable.ext.type.order, {
+                    'texto-asc': (a, b) => a.localeCompare(b, 'es', {sensitivity: 'base', numeric: true}),
+                    'texto-desc': (a, b) => b.localeCompare(a, 'es', {sensitivity: 'base', numeric: true}),
+                    // Sin valor (tema sin año, receta sin tiempo...), siempre al final
+                    'numero-asc': (a, b) => (a === '' ? 1e9 : +a) - (b === '' ? 1e9 : +b),
+                    'numero-desc': (a, b) => (b === '' ? -1 : +b) - (a === '' ? -1 : +a)
+                });
+                const filas = {{ contenidos|length }};
+                $('#contenidos').DataTable({
+                    paging: false,
+                    info: false,
+                    searching: filas > 10,
+                    order: [],
+                    autoWidth: false,
+                    dom: "<'d-flex justify-content-end'f>t",
+                    columnDefs: [
+                        // Según la clase de la cabecera (tema/ y receta/_etiqueta_tabla)
+                        {targets: 'orden-texto', type: 'texto'},
+                        {targets: 'orden-numero', type: 'numero'},
+                        {targets: 'no-orden', orderable: false, searchable: false}
+                    ],
+                    language: {
+                        search: '',
+                        searchPlaceholder: 'Buscar en la lista',
+                        zeroRecords: '{{ config.ninguno|e('js') }} coincide.',
+                        aria: {sortAscending: ': ordenar ascendente', sortDescending: ': ordenar descendente'}
+                    }
+                });
+            });
+        </script>
     {% endif %}
 {% endblock %}

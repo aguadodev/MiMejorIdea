@@ -38,6 +38,8 @@ final class RecetaEtiquetaController extends AbstractEtiquetaController
             'prefijo' => 'app_receta_etiqueta_',
             'listado' => 'app_receta_index',
             'item' => 'receta/_etiqueta_item.html.twig',
+            // Enlace compartido: tabla ordenable por título, tipo, tiempo y dificultad
+            'tabla' => 'receta/_etiqueta_tabla.html.twig',
             'titulo' => 'Mis etiquetas de recetas',
             'icono' => 'fas fa-utensils',
             'uno' => 'receta',

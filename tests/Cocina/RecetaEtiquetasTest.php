@@ -3,6 +3,7 @@
 namespace App\Tests\Cocina;
 
 use App\Entity\RecetaEtiqueta;
+use App\Enum\RecetaTipo;
 use App\Enum\Visibilidad;
 use App\Tests\DatabaseWebTestCase;
 
@@ -17,7 +18,7 @@ final class RecetaEtiquetasTest extends DatabaseWebTestCase
     public function testEtiquetasPrivadasYEnlaceCompartido(): void
     {
         $yo = $this->crearUsuario('yo@example.test');
-        $publica = $this->crearReceta($yo, 'Turrón casero', Visibilidad::PUBLICO, etiquetas: ['Navidad', 'Dulces']);
+        $publica = $this->crearReceta($yo, 'Turrón casero', Visibilidad::PUBLICO, tipo: RecetaTipo::POSTRE, preparacion: 20, coccion: 10, dificultad: 2, etiquetas: ['Navidad', 'Dulces']);
         $this->crearReceta($yo, 'Cordero', Visibilidad::COMPARTIDO, etiquetas: ['Navidad']);
         $this->crearReceta($yo, 'Receta de la abuela', Visibilidad::PRIVADO, etiquetas: ['Navidad']);
 
@@ -49,6 +50,12 @@ final class RecetaEtiquetasTest extends DatabaseWebTestCase
         $crawler = $this->client->request('GET', $ruta);
         self::assertSame(['Turrón casero'], $crawler->filter('#contenidos .titulo')->each(fn ($a) => $a->text()));
         self::assertSelectorTextContains('#solo-registrados', 'Hay 1 receta más');
+        // Tabla ordenable con tipo, tiempo y dificultad, y enlace a la vista de cocina
+        self::assertSame(['Título', 'Tipo', 'Tiempo', 'Dificultad', 'Enlaces'], $crawler->filter('#contenidos thead th')->each(fn ($th) => trim($th->text())));
+        self::assertSame(RecetaTipo::POSTRE->label(), trim($crawler->filter('#contenidos tbody .tipo')->text()));
+        self::assertSame('30 min', trim($crawler->filter('#contenidos tbody .tiempo')->text()));
+        self::assertSame('2', $crawler->filter('#contenidos tbody .dificultad')->attr('data-order'));
+        self::assertSame(1, $crawler->filter('#contenidos a[href$="/cocina"]')->count());
         // Las etiquetas de cocina no abren las del cancionero
         $this->client->request('GET', str_replace('/receta/', '/tema/', $ruta));
         self::assertResponseStatusCodeSame(404);

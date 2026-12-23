@@ -39,9 +39,13 @@ abstract class AbstractEtiquetaController extends AbstractController
     abstract protected function repositorio(): EtiquetaRepositoryInterface;
 
     /**
+     * «tabla» (opcional): plantilla de la tabla ordenable del enlace
+     * compartido; sin ella, el enlace muestra una lista con «item».
+     *
      * @return array{
      *     clase: class-string, voter: string, prefijo: string, listado: string, item: string,
-     *     titulo: string, icono: string, uno: string, varios: string, los: string, ninguno: string, publicos: string
+     *     titulo: string, icono: string, uno: string, varios: string, los: string, ninguno: string, publicos: string,
+     *     tabla?: string
      * }
      */
     abstract protected function config(): array;
